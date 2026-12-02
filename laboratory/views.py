@@ -4,6 +4,7 @@ from rest_framework.permissions import (
     IsAdminUser
 )
 
+from common.clinical_dev import ClinicalDevModeMixin
 from common.pagination import StandardPagination
 
 from .models import LabTest
@@ -12,6 +13,7 @@ from .serializers import LabTestSerializer
 
 # List and create laboratory tests
 class LabTestListCreateAPIView(
+    ClinicalDevModeMixin,
     generics.ListCreateAPIView
 ):
 

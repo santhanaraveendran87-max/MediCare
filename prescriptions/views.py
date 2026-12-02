@@ -3,6 +3,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 
+from common.clinical_dev import ClinicalDevModeMixin
+
 from .serializers import DrugLookupSerializer
 
 from .services.openfda_service import (
@@ -13,7 +15,7 @@ from .services.openfda_service import (
 
 
 # Retrieve drug information
-class DrugLookupAPIView(APIView):
+class DrugLookupAPIView(ClinicalDevModeMixin, APIView):
 
     permission_classes = [IsAuthenticated]
 

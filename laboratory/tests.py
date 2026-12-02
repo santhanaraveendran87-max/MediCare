@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from django.urls import reverse
 
 from rest_framework.test import APITestCase
@@ -10,6 +11,7 @@ from .models import LabTest
 User = get_user_model()
 
 
+@override_settings(CLINICAL_DEV_MODE=False)
 class LabTestAPITests(APITestCase):
 
     def setUp(self):
@@ -219,6 +221,24 @@ class LabTestAPITests(APITestCase):
             status.HTTP_200_OK
         )
 
+
+    @override_settings(DEBUG=True, CLINICAL_DEV_MODE=True)
+    def test_development_lab_requests_without_authentication(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.post(self.url, self.data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        response = self.client.get(self.url, HTTP_AUTHORIZATION="Bearer invalid-token")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["results"][0]["name"], self.data["name"])
+
+    @override_settings(DEBUG=False, CLINICAL_DEV_MODE=True)
+    def test_development_lab_requests_require_debug(self):
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get(self.url).status_code, status.HTTP_401_UNAUTHORIZED)
+        response = self.client.post(self.url, self.data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertFalse(LabTest.objects.exists())
 
     # Test pagination
     def test_pagination(self):

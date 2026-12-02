@@ -7,7 +7,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import requests
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from .models import DrugInfoCache
@@ -178,6 +178,7 @@ class DrugLookupTests(TestCase):
 
 
 # Test drug lookup REST API
+@override_settings(CLINICAL_DEV_MODE=False)
 class DrugLookupAPITests(APITestCase):
 
     def setUp(self):
@@ -301,6 +302,25 @@ class DrugLookupAPITests(APITestCase):
 
         mock_lookup.assert_not_called()
 
+
+    @override_settings(DEBUG=True, CLINICAL_DEV_MODE=True)
+    @patch("prescriptions.views.lookup_drug", return_value={"drug_name": "aspirin"})
+    def test_development_lookup_without_authentication(self, mock_lookup):
+        self.client.force_authenticate(user=None)
+        for headers in ({}, {"HTTP_AUTHORIZATION": "Bearer invalid-token"}):
+            with self.subTest(headers=headers):
+                response = self.client.get(self.url, {"name": "aspirin"}, **headers)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(response.data["drug_name"], "aspirin")
+        self.assertEqual(mock_lookup.call_count, 2)
+
+    @override_settings(DEBUG=False, CLINICAL_DEV_MODE=True)
+    @patch("prescriptions.views.lookup_drug")
+    def test_development_lookup_requires_debug(self, mock_lookup):
+        self.client.force_authenticate(user=None)
+        response = self.client.get(self.url, {"name": "aspirin"})
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        mock_lookup.assert_not_called()
 
     # Test drug name normalization
     @patch("prescriptions.views.lookup_drug")

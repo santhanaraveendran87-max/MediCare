@@ -24,6 +24,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config("SECRET_KEY")
 
 DEBUG = config("DEBUG", default=False, cast=bool)
+CLINICAL_DEV_MODE = DEBUG and config("CLINICAL_DEV_MODE", default=False, cast=bool)
+CLINICAL_DEV_USER_ID = config("CLINICAL_DEV_USER_ID", default=0, cast=int)
 
 ALLOWED_HOSTS = []
 
