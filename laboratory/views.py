@@ -1,3 +1,33 @@
-from django.shortcuts import render
+from rest_framework import generics
+from rest_framework.permissions import (
+    IsAuthenticated,
+    IsAdminUser
+)
 
-# Create your views here.
+from common.pagination import StandardPagination
+
+from .models import LabTest
+from .serializers import LabTestSerializer
+
+
+# List and create laboratory tests
+class LabTestListCreateAPIView(
+    generics.ListCreateAPIView
+):
+
+    queryset = LabTest.objects.all()
+
+    serializer_class = LabTestSerializer
+
+    pagination_class = StandardPagination
+
+    # Set permissions based on request method
+    def get_permissions(self):
+
+        if self.request.method == "POST":
+            return [
+                IsAuthenticated(),
+                IsAdminUser()
+            ]
+
+        return [IsAuthenticated()]
