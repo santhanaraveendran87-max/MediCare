@@ -149,27 +149,35 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 REST_FRAMEWORK = {
+
+    # JWT Authentication
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
 
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
-    ],
+    # Shared pagination
+    "DEFAULT_PAGINATION_CLASS":
+        "common.pagination.PatientPagination",
 
+    # Filtering, searching and ordering
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
 
-    "DEFAULT_PAGINATION_CLASS":
-        "common.pagination.StandardPagination",
-
+    # Default page size
     "PAGE_SIZE": 10,
 
+    # Swagger API documentation
     "DEFAULT_SCHEMA_CLASS":
         "drf_spectacular.openapi.AutoSchema",
 }
 
 AUTH_USER_MODEL = "accounts.User"
+
+PATIENT_API_TEST_MODE = config(
+    "PATIENT_API_TEST_MODE",
+    default=False,
+    cast=bool
+)

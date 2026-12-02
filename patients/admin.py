@@ -1,3 +1,29 @@
 from django.contrib import admin
+from .models import PatientProfile
 
-# Register your models here.
+
+@admin.register(PatientProfile)
+class PatientProfileAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "id",
+        "user",
+        "gender",
+        "blood_group",
+        "city",
+        "state"
+    )
+
+    search_fields = (
+        "user__email",
+        "user__first_name",
+        "user__last_name",
+        "pincode"
+    )
+
+    list_filter = (
+        "gender",
+        "blood_group",
+        "city",
+        "state"
+    )
