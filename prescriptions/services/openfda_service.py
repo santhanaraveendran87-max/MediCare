@@ -22,6 +22,10 @@ class DrugServiceUnavailableError(Exception):
     pass
 
 
+class DrugBadRequestError(Exception):
+    pass
+
+
 # Retrieve drug information
 def lookup_drug(drug_name):
 
@@ -29,10 +33,10 @@ def lookup_drug(drug_name):
     drug_name = " ".join(drug_name.split()).lower()
 
     if not drug_name:
-        raise ValueError("Drug name is required")
+        raise DrugBadRequestError("Drug name is required")
 
     if len(drug_name) > 255:
-        raise ValueError("Drug name is too long")
+        raise DrugBadRequestError("Drug name is too long")
 
     # Check for valid cached data
     cached_drug = DrugInfoCache.objects.filter(
@@ -67,6 +71,10 @@ def lookup_drug(drug_name):
         if response.status_code == 404:
             raise DrugNotFoundError(
                 "Drug information not found"
+            )
+        if response.status_code == 400:
+            raise DrugBadRequestError(
+                "Invalid drug name or API query"
             )
 
         response.raise_for_status()

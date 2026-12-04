@@ -1,0 +1,976 @@
+openapi: 3.0.3
+info:
+  title: MediCare+ Clinical API
+  version: 1.0.0
+  description: Doctor, consultation, prescription, and laboratory APIs.
+paths:
+  /api/dashboard/doctor/:
+    get:
+      operationId: dashboard_doctor_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - dashboard
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorDashboard'
+          description: ''
+  /api/doctor-leaves/:
+    get:
+      operationId: doctor_leaves_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: integer
+      - in: query
+        name: leave_date
+        schema:
+          type: string
+          format: date
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - doctor-leaves
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorLeaveList'
+          description: ''
+    post:
+      operationId: doctor_leaves_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - doctor-leaves
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorLeave'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoctorLeave'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoctorLeave'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorLeave'
+          description: ''
+  /api/doctor-leaves/{id}/:
+    get:
+      operationId: doctor_leaves_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctor-leaves
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorLeave'
+          description: ''
+    delete:
+      operationId: doctor_leaves_destroy
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctor-leaves
+      responses:
+        '204':
+          description: No response body
+  /api/doctor-schedules/:
+    get:
+      operationId: doctor_schedules_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: query
+        name: day_of_week
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+        description: |-
+          * `0` - Monday
+          * `1` - Tuesday
+          * `2` - Wednesday
+          * `3` - Thursday
+          * `4` - Friday
+          * `5` - Saturday
+          * `6` - Sunday
+      - in: query
+        name: doctor
+        schema:
+          type: integer
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - doctor-schedules
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorScheduleList'
+          description: ''
+    post:
+      operationId: doctor_schedules_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - doctor-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+  /api/doctor-schedules/{id}/:
+    get:
+      operationId: doctor_schedules_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctor-schedules
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+    put:
+      operationId: doctor_schedules_update
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctor-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+    patch:
+      operationId: doctor_schedules_partial_update
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctor-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorSchedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorSchedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorSchedule'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+    delete:
+      operationId: doctor_schedules_destroy
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctor-schedules
+      responses:
+        '204':
+          description: No response body
+  /api/doctors/:
+    get:
+      operationId: doctors_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: query
+        name: experience_years
+        schema:
+          type: integer
+      - in: query
+        name: is_available
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: specialization
+        schema:
+          type: string
+      tags:
+      - doctors
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorList'
+          description: ''
+    post:
+      operationId: doctors_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Doctor'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Doctor'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Doctor'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Doctor'
+          description: ''
+  /api/doctors/{id}/:
+    get:
+      operationId: doctors_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Doctor'
+          description: ''
+    put:
+      operationId: doctors_update
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Doctor'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Doctor'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Doctor'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Doctor'
+          description: ''
+    patch:
+      operationId: doctors_partial_update
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctor'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctor'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctor'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Doctor'
+          description: ''
+  /api/drugs/lookup/:
+    get:
+      operationId: drugs_lookup_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - drugs
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DrugLookup'
+          description: ''
+  /api/lab-tests/:
+    get:
+      operationId: lab_tests_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - lab-tests
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLabTestList'
+          description: ''
+    post:
+      operationId: lab_tests_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to retain permissions and use the configured local account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - lab-tests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabTest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LabTest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LabTest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabTest'
+          description: ''
+components:
+  schemas:
+    DayOfWeekEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      type: integer
+      description: |-
+        * `0` - Monday
+        * `1` - Tuesday
+        * `2` - Wednesday
+        * `3` - Thursday
+        * `4` - Friday
+        * `5` - Saturday
+        * `6` - Sunday
+    Doctor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        specialization:
+          type: string
+          maxLength: 150
+        qualification:
+          type: string
+          maxLength: 200
+        experience_years:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        consultation_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        is_available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - consultation_fee
+      - created_at
+      - email
+      - first_name
+      - id
+      - last_name
+      - qualification
+      - specialization
+      - updated_at
+      - user
+    DoctorDashboard:
+      type: object
+      properties:
+        doctor_id:
+          type: integer
+        doctor_name:
+          type: string
+        today_appointments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          nullable: true
+        today_appointment_count:
+          type: integer
+          nullable: true
+        weekly_completed_appointment_count:
+          type: integer
+          nullable: true
+        average_rating:
+          type: number
+          format: double
+          nullable: true
+        statistics_status:
+          type: object
+          additionalProperties: {}
+      required:
+      - average_rating
+      - doctor_id
+      - doctor_name
+      - statistics_status
+      - today_appointment_count
+      - today_appointments
+      - weekly_completed_appointment_count
+    DoctorLeave:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        doctor:
+          type: integer
+        doctor_name:
+          type: string
+          readOnly: true
+        leave_date:
+          type: string
+          format: date
+        reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - doctor
+      - doctor_name
+      - id
+      - leave_date
+    DoctorSchedule:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        doctor:
+          type: integer
+        doctor_name:
+          type: string
+          readOnly: true
+        day_of_week:
+          allOf:
+          - $ref: '#/components/schemas/DayOfWeekEnum'
+          minimum: 0
+          maximum: 32767
+        day_name:
+          type: string
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        slot_duration:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Appointment duration in minutes
+        is_active:
+          type: boolean
+      required:
+      - day_name
+      - day_of_week
+      - doctor
+      - doctor_name
+      - end_time
+      - id
+      - start_time
+    DrugLookup:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+      required:
+      - name
+    LabTest:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        description:
+          type: string
+      required:
+      - description
+      - id
+      - name
+      - price
+    PaginatedDoctorLeaveList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoctorLeave'
+    PaginatedDoctorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Doctor'
+    PaginatedDoctorScheduleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoctorSchedule'
+    PaginatedLabTestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabTest'
+    PatchedDoctor:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        specialization:
+          type: string
+          maxLength: 150
+        qualification:
+          type: string
+          maxLength: 200
+        experience_years:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        consultation_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        is_available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedDoctorSchedule:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        doctor:
+          type: integer
+        doctor_name:
+          type: string
+          readOnly: true
+        day_of_week:
+          allOf:
+          - $ref: '#/components/schemas/DayOfWeekEnum'
+          minimum: 0
+          maximum: 32767
+        day_name:
+          type: string
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        slot_duration:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Appointment duration in minutes
+        is_active:
+          type: boolean

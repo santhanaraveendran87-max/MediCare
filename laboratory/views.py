@@ -3,6 +3,7 @@ from rest_framework.permissions import (
     IsAuthenticated,
     IsAdminUser
 )
+from accounts.permissions import HasRolePermission
 
 from common.clinical_dev import ClinicalDevModeMixin
 from common.pagination import StandardPagination
@@ -22,14 +23,11 @@ class LabTestListCreateAPIView(
     serializer_class = LabTestSerializer
 
     pagination_class = StandardPagination
+    required_permissions = {
+        "GET": ("laboratory", "view"),
+        "POST": ("laboratory", "create"),
+    }
 
     # Set permissions based on request method
     def get_permissions(self):
-
-        if self.request.method == "POST":
-            return [
-                IsAuthenticated(),
-                IsAdminUser()
-            ]
-
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), HasRolePermission()]

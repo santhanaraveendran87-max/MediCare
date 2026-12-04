@@ -32,10 +32,10 @@ class LabTestSerializer(serializers.ModelSerializer):
     def validate_name(self, value):
 
         value = value.strip()
-
-        if LabTest.objects.filter(
-            name__iexact=value
-        ).exists():
+        duplicates = LabTest.objects.filter(name__iexact=value)
+        if self.instance:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
 
             raise serializers.ValidationError(
                 "Laboratory test already exists"

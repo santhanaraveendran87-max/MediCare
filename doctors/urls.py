@@ -6,11 +6,17 @@ from .views import (
     DoctorScheduleListCreateAPIView,
     DoctorScheduleDetailAPIView,
     DoctorLeaveListCreateAPIView,
-    DoctorLeaveDetailAPIView
+    DoctorLeaveDetailAPIView,
+    DoctorDashboardAPIView,
 )
 
 
 urlpatterns = [
+    path(
+        "dashboard/doctor/",
+        DoctorDashboardAPIView.as_view(),
+        name="doctor-dashboard"
+    ),
 
     # Doctor profile APIs
     path(

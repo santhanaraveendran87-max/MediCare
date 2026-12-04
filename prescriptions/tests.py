@@ -9,10 +9,18 @@ from unittest.mock import patch
 import requests
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from accounts.models import Permission, Role
+from django.test import SimpleTestCase
+
+from .serializers import (
+    PrescriptionInputSerializer,
+    PrescriptionItemInputSerializer,
+)
 
 from .models import DrugInfoCache
 from .services.openfda_service import (
     lookup_drug,
+    DrugBadRequestError,
     DrugNotFoundError,
     DrugServiceUnavailableError,
 )
@@ -155,7 +163,7 @@ class DrugLookupTests(TestCase):
     @patch("prescriptions.services.openfda_service.requests.get")
     def test_empty_drug_name(self, mock_get):
 
-        with self.assertRaises(ValueError):
+        with self.assertRaises(DrugBadRequestError):
 
             lookup_drug("   ")
 
@@ -176,6 +184,33 @@ class DrugLookupTests(TestCase):
 
             lookup_drug("aspirin")
 
+    @patch("prescriptions.services.openfda_service.requests.get")
+    def test_bad_request_response(self, mock_get):
+        mock_get.return_value.status_code = 400
+
+        with self.assertRaises(DrugBadRequestError):
+            lookup_drug("aspirin")
+
+    @patch("prescriptions.services.openfda_service.requests.get")
+    def test_missing_optional_openfda_fields(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {
+            "results": [
+                {
+                    "openfda": {
+                        "brand_name": ["Test Aspirin"],
+                    },
+                }
+            ]
+        }
+
+        data = lookup_drug("aspirin")
+
+        self.assertEqual(data["brand_name"], ["Test Aspirin"])
+        self.assertEqual(data["generic_name"], [])
+        self.assertEqual(data["manufacturer"], [])
+        self.assertEqual(data["warnings"], [])
+
 
 # Test drug lookup REST API
 @override_settings(CLINICAL_DEV_MODE=False)
@@ -192,6 +227,14 @@ class DrugLookupAPITests(APITestCase):
             first_name="Test",
             last_name="Doctor"
         )
+        permission = Permission.objects.create(
+            module="prescriptions",
+            action="view",
+        )
+        role = Role.objects.create(name="Prescriber")
+        role.permissions.add(permission)
+        self.user.role = role
+        self.user.save(update_fields=["role"])
 
         # Authenticate the test user
         self.client.force_authenticate(
@@ -260,6 +303,22 @@ class DrugLookupAPITests(APITestCase):
         self.assertEqual(
             response.status_code,
             status.HTTP_404_NOT_FOUND
+        )
+
+    @patch("prescriptions.views.lookup_drug")
+    def test_bad_request_from_external_service(self, mock_lookup):
+        mock_lookup.side_effect = DrugBadRequestError(
+            "Invalid drug name or API query"
+        )
+
+        response = self.client.get(
+            self.url,
+            {"name": "aspirin"},
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
         )
 
 
@@ -343,3 +402,73 @@ class DrugLookupAPITests(APITestCase):
         mock_lookup.assert_called_once_with(
             "aspirin"
         )
+
+
+class PrescriptionInputValidationTests(SimpleTestCase):
+
+    def setUp(self):
+        self.valid_item = {
+            "drug_name": "Aspirin",
+            "dosage": "100mg",
+            "frequency": "Once daily",
+            "duration_days": 7,
+        }
+
+    def test_valid_single_medicine(self):
+        serializer = PrescriptionInputSerializer(data={"medicines": [self.valid_item]})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_valid_multiple_medicines(self):
+        second = {
+            "drug_name": "Metformin",
+            "dosage": "500mg",
+            "frequency": "Twice daily",
+            "duration_days": 30,
+            "instructions": "Take after meals",
+        }
+        serializer = PrescriptionInputSerializer(
+            data={"medicines": [self.valid_item, second]}
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_empty_medicine_list_rejected(self):
+        serializer = PrescriptionInputSerializer(data={"medicines": []})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("medicines", serializer.errors)
+
+    def test_missing_medicines_rejected(self):
+        serializer = PrescriptionInputSerializer(data={})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("medicines", serializer.errors)
+
+    def test_missing_required_item_field_rejected(self):
+        for field in ("drug_name", "dosage", "frequency", "duration_days"):
+            with self.subTest(field=field):
+                item = self.valid_item.copy()
+                item.pop(field)
+                serializer = PrescriptionItemInputSerializer(data=item)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn(field, serializer.errors)
+
+    def test_blank_required_item_fields_rejected(self):
+        for field in ("drug_name", "dosage", "frequency"):
+            with self.subTest(field=field):
+                item = self.valid_item.copy()
+                item[field] = "   "
+                serializer = PrescriptionItemInputSerializer(data=item)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn(field, serializer.errors)
+
+    def test_duration_must_be_positive(self):
+        for duration in (0, -1):
+            with self.subTest(duration=duration):
+                item = self.valid_item.copy()
+                item["duration_days"] = duration
+                serializer = PrescriptionItemInputSerializer(data=item)
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("duration_days", serializer.errors)
+
+    def test_optional_instructions_defaults_empty(self):
+        serializer = PrescriptionItemInputSerializer(data=self.valid_item)
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.validated_data["instructions"], "")

@@ -2,6 +2,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from accounts.permissions import HasRolePermission
 
 from common.clinical_dev import ClinicalDevModeMixin
 
@@ -9,6 +10,7 @@ from .serializers import DrugLookupSerializer
 
 from .services.openfda_service import (
     lookup_drug,
+    DrugBadRequestError,
     DrugNotFoundError,
     DrugServiceUnavailableError,
 )
@@ -18,6 +20,12 @@ from .services.openfda_service import (
 class DrugLookupAPIView(ClinicalDevModeMixin, APIView):
 
     permission_classes = [IsAuthenticated]
+    serializer_class = DrugLookupSerializer
+    required_permissions = {
+        "GET": ("prescriptions", "view"),
+    }
+    def get_permissions(self):
+        return [IsAuthenticated(), HasRolePermission()]
 
     def get(self, request):
 
@@ -55,6 +63,16 @@ class DrugLookupAPIView(ClinicalDevModeMixin, APIView):
                     "details": {}
                 },
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        except DrugBadRequestError as exc:
+
+            return Response(
+                {
+                    "error": str(exc),
+                    "details": {}
+                },
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         except DrugServiceUnavailableError as exc:

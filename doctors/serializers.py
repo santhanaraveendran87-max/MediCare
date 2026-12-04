@@ -7,6 +7,19 @@ from django.utils import timezone
 from .models import Doctor, DoctorSchedule, DoctorLeave
 
 
+class DoctorDashboardSerializer(serializers.Serializer):
+    doctor_id = serializers.IntegerField()
+    doctor_name = serializers.CharField()
+    today_appointments = serializers.ListField(
+        child=serializers.DictField(),
+        allow_null=True,
+    )
+    today_appointment_count = serializers.IntegerField(allow_null=True)
+    weekly_completed_appointment_count = serializers.IntegerField(allow_null=True)
+    average_rating = serializers.FloatField(allow_null=True)
+    statistics_status = serializers.DictField()
+
+
 class DoctorSerializer(serializers.ModelSerializer):
 
     # Get details from the related User model
@@ -102,6 +115,11 @@ class DoctorSerializer(serializers.ModelSerializer):
                 "The user account is inactive."
             )
 
+        if not self.instance and Doctor.objects.filter(user=value).exists():
+            raise serializers.ValidationError(
+                "A doctor profile already exists for this user."
+            )
+
         # Prevent changing the linked user
         if self.instance and self.instance.user_id != value.id:
             raise serializers.ValidationError(
@@ -143,7 +161,7 @@ class DoctorScheduleSerializer(serializers.ModelSerializer):
         read_only_fields = ["id"]
 
     # Get doctor name from existing User model
-    def get_doctor_name(self, obj):
+    def get_doctor_name(self, obj) -> str:
 
         return (
             f"{obj.doctor.user.first_name} "
@@ -179,6 +197,18 @@ class DoctorScheduleSerializer(serializers.ModelSerializer):
             "slot_duration",
             getattr(instance, "slot_duration", 30)
         )
+
+        request = self.context.get("request")
+        if (
+            request
+            and request.user.is_authenticated
+            and not request.user.is_superuser
+            and hasattr(request.user, "doctor_profile")
+            and doctor != request.user.doctor_profile
+        ):
+            raise serializers.ValidationError({
+                "doctor": "You can only manage your own schedule."
+            })
 
         # Prevent changing the linked doctor
         if instance and doctor != instance.doctor:
@@ -269,7 +299,7 @@ class DoctorLeaveSerializer(serializers.ModelSerializer):
         ]
 
     # Get doctor name
-    def get_doctor_name(self, obj):
+    def get_doctor_name(self, obj) -> str:
 
         return (
             f"{obj.doctor.user.first_name} "
@@ -289,15 +319,37 @@ class DoctorLeaveSerializer(serializers.ModelSerializer):
 
     # Prevent duplicate leave records
     def validate(self, attrs):
+        instance = self.instance
+        doctor = attrs.get("doctor", getattr(instance, "doctor", None))
+        leave_date = attrs.get(
+            "leave_date",
+            getattr(instance, "leave_date", None),
+        )
 
-        doctor = attrs["doctor"]
+        if instance and doctor != instance.doctor:
+            raise serializers.ValidationError({
+                "doctor": "The linked doctor cannot be changed."
+            })
 
-        leave_date = attrs["leave_date"]
+        request = self.context.get("request")
+        if (
+            request
+            and request.user.is_authenticated
+            and not request.user.is_superuser
+            and hasattr(request.user, "doctor_profile")
+            and doctor != request.user.doctor_profile
+        ):
+            raise serializers.ValidationError({
+                "doctor": "You can only manage your own leave records."
+            })
+
+        if doctor is None or leave_date is None:
+            return attrs
 
         if DoctorLeave.objects.filter(
             doctor=doctor,
             leave_date=leave_date
-        ).exists():
+        ).exclude(pk=getattr(instance, "pk", None)).exists():
 
             raise serializers.ValidationError({
                 "leave_date":

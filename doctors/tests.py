@@ -4,11 +4,17 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 from django.utils import timezone
 from django.urls import reverse
+from accounts.models import Permission, Role
 
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import Doctor, DoctorSchedule, DoctorLeave
+from .services import (
+    get_available_slots,
+    is_doctor_available,
+    is_doctor_on_leave,
+)
 
 
 # Enable token-free testing
@@ -480,3 +486,225 @@ class DoctorManagementTests(APITestCase):
                 id=self.leave.id
             ).exists()
         )
+
+    def test_duplicate_doctor_profile_rejected(self):
+        response = self.client.post(
+            self.doctor_url,
+            {
+                "user": self.user.id,
+                "specialization": "Neurology",
+                "qualification": "MBBS",
+                "experience_years": 5,
+                "consultation_fee": "400.00",
+                "is_available": True,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_availability_service_detects_leave(self):
+        self.assertTrue(is_doctor_on_leave(self.doctor, self.future_date))
+        self.assertFalse(is_doctor_available(self.doctor, self.future_date))
+
+    def test_availability_service_returns_scheduled_slots(self):
+        date = timezone.localdate() + timedelta(days=(
+            7 - timezone.localdate().weekday()
+        ))
+        while date.weekday() != 0:
+            date += timedelta(days=1)
+        slots = get_available_slots(self.doctor, date)
+        self.assertGreater(len(slots), 0)
+
+    def test_candidate_slots_respect_working_hours_and_slot_duration(self):
+        date = timezone.localdate()
+        while date.weekday() != 0:
+            date += timedelta(days=1)
+        slots = get_available_slots(self.doctor, date)
+        if slots:
+            self.schedule.refresh_from_db()
+            self.assertGreaterEqual(slots[0], self.schedule.start_time)
+            self.assertLessEqual(slots[-1], self.schedule.end_time)
+
+    @override_settings(DEBUG=False, CLINICAL_DEV_MODE=False)
+    def test_dynamic_permission_revocation_and_inactive_role(self):
+        permission = Permission.objects.create(module="doctors", action="view")
+        role = Role.objects.create(name="Doctor", is_active=True)
+        role.permissions.add(permission)
+        self.user.role = role
+        self.user.is_active = True
+        self.user.save()
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.get(self.doctor_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        role.permissions.clear()
+        response = self.client.get(self.doctor_url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        role.permissions.add(permission)
+        role.is_active = False
+        role.save()
+        response = self.client.get(self.doctor_url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+@override_settings(DEBUG=False, CLINICAL_DEV_MODE=False)
+class DoctorScopedAuthorizationTests(APITestCase):
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner@example.com",
+            password="TestPassword123!",
+            first_name="Owner",
+            last_name="Doctor",
+        )
+        self.other = User.objects.create_user(
+            email="other@example.com",
+            password="TestPassword123!",
+            first_name="Other",
+            last_name="Doctor",
+        )
+        self.owner_doctor = Doctor.objects.create(
+            user=self.owner,
+            specialization="Cardiology",
+            qualification="MBBS",
+            experience_years=5,
+            consultation_fee="500.00",
+        )
+        self.other_doctor = Doctor.objects.create(
+            user=self.other,
+            specialization="Neurology",
+            qualification="MBBS",
+            experience_years=5,
+            consultation_fee="600.00",
+        )
+        role = Role.objects.create(name="ClinicalDoctor", is_active=True)
+        for action in (
+            "view",
+            "update",
+            "view_schedules",
+            "manage_schedules",
+            "view_leaves",
+            "manage_leaves",
+        ):
+            permission = Permission.objects.create(
+                module="doctors",
+                action=action,
+            )
+            role.permissions.add(permission)
+        self.owner.role = role
+        self.owner.save(update_fields=["role"])
+        self.client.force_authenticate(user=self.owner)
+
+        self.other_schedule = DoctorSchedule.objects.create(
+            doctor=self.other_doctor,
+            day_of_week=1,
+            start_time="09:00",
+            end_time="13:00",
+            slot_duration=30,
+        )
+        self.other_leave = DoctorLeave.objects.create(
+            doctor=self.other_doctor,
+            leave_date=timezone.localdate() + timedelta(days=10),
+            reason="Private leave reason",
+        )
+
+    def test_owner_profile_list_is_scoped_to_owned_profile(self):
+        response = self.client.get(reverse("doctor-list-create"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], self.owner_doctor.id)
+
+    def test_cross_doctor_profile_detail_is_hidden(self):
+        response = self.client.get(
+            reverse("doctor-detail", args=[self.other_doctor.id])
+        )
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_owner_cannot_update_another_doctor_profile(self):
+        response = self.client.patch(
+            reverse("doctor-detail", args=[self.other_doctor.id]),
+            {"consultation_fee": "1.00"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_cross_doctor_schedule_is_hidden_and_cannot_be_updated(self):
+        url = reverse("doctor-schedule-detail", args=[self.other_schedule.id])
+        self.assertEqual(
+            self.client.get(url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(
+            self.client.patch(url, {"slot_duration": 15}, format="json").status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_cross_doctor_leave_is_hidden_and_cannot_be_deleted(self):
+        url = reverse("doctor-leave-detail", args=[self.other_leave.id])
+        self.assertEqual(
+            self.client.get(url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        self.assertEqual(
+            self.client.delete(url).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+    def test_owner_dashboard_uses_owned_doctor(self):
+        permission = Permission.objects.filter(
+            module="doctors",
+            action="view_dashboard",
+        ).first()
+        if permission is None:
+            permission = Permission.objects.create(
+                module="doctors",
+                action="view_dashboard",
+            )
+        self.owner.role.permissions.add(permission)
+
+        response = self.client.get(reverse("doctor-dashboard"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["doctor_id"], self.owner_doctor.id)
+        self.assertEqual(
+            response.data["doctor_name"],
+            " ".join(
+                part
+                for part in (
+                    self.owner_doctor.user.first_name,
+                    self.owner_doctor.user.last_name,
+                )
+                if part
+            ),
+        )
+        self.assertIn("today_appointments", response.data)
+        self.assertIn("today_appointment_count", response.data)
+        self.assertIn("weekly_completed_appointment_count", response.data)
+        self.assertIn("average_rating", response.data)
+
+    def test_missing_shared_statistics_are_reported_as_unavailable(self):
+        permission = Permission.objects.create(
+            module="doctors",
+            action="view_dashboard",
+        )
+        self.owner.role.permissions.add(permission)
+
+        response = self.client.get(reverse("doctor-dashboard"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data["today_appointments"])
+        self.assertIsNone(response.data["today_appointment_count"])
+        self.assertIsNone(response.data["weekly_completed_appointment_count"])
+        self.assertIsNone(response.data["average_rating"])
+        self.assertEqual(
+            response.data["statistics_status"]["today_appointments"],
+            "unavailable",
+        )
+
+    def test_dashboard_requires_authentication(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.get(reverse("doctor-dashboard"))
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

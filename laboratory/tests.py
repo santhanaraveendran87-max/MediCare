@@ -1,11 +1,21 @@
 from django.contrib.auth import get_user_model
 from django.test import override_settings
 from django.urls import reverse
+from accounts.models import Permission, Role
 
 from rest_framework.test import APITestCase
 from rest_framework import status
 
 from .models import LabTest
+from .validators import (
+    MAX_LAB_REPORT_SIZE,
+    LabOrderStatus,
+    validate_lab_order_status_transition,
+    validate_lab_report_pdf,
+)
+from django.core.files.uploadedfile import SimpleUploadedFile
+from rest_framework import serializers
+from django.test import SimpleTestCase
 
 
 User = get_user_model()
@@ -31,6 +41,14 @@ class LabTestAPITests(APITestCase):
             first_name="Test",
             last_name="User"
         )
+        permission = Permission.objects.create(
+            module="laboratory",
+            action="view",
+        )
+        role = Role.objects.create(name="LabViewer")
+        role.permissions.add(permission)
+        self.user.role = role
+        self.user.save(update_fields=["role"])
 
         # Authenticate admin
         self.client.force_authenticate(
@@ -277,3 +295,98 @@ class LabTestAPITests(APITestCase):
         self.assertIsNotNone(
             response.data["next"]
         )
+
+
+class LabReportValidationTests(SimpleTestCase):
+
+    def make_pdf(self, name="report.pdf", size=None):
+        prefix = b"%PDF-1.7\n"
+        suffix = b"\n%%EOF\n"
+        if size is None:
+            content = prefix + b"1 0 obj\n<<>>\nendobj\n" + suffix
+        else:
+            padding_size = size - len(prefix) - len(suffix)
+            content = prefix + (b" " * padding_size) + suffix
+        return SimpleUploadedFile(name, content, content_type="application/pdf")
+
+    def test_valid_pdf(self):
+        report = self.make_pdf()
+        self.assertIs(validate_lab_report_pdf(report), report)
+
+    def test_invalid_extension(self):
+        report = self.make_pdf(name="report.txt")
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_report_pdf(report)
+
+    def test_pdf_signature_required_for_pdf_filename(self):
+        report = SimpleUploadedFile(
+            "report.pdf",
+            b"not a pdf",
+            content_type="application/pdf",
+        )
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_report_pdf(report)
+
+    def test_empty_file_rejected(self):
+        report = SimpleUploadedFile("report.pdf", b"", content_type="application/pdf")
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_report_pdf(report)
+
+    def test_oversized_pdf_rejected(self):
+        report = self.make_pdf(size=MAX_LAB_REPORT_SIZE + 1)
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_report_pdf(report)
+
+    def test_exact_size_limit_accepted(self):
+        report = self.make_pdf(size=MAX_LAB_REPORT_SIZE)
+        self.assertIs(validate_lab_report_pdf(report), report)
+
+    def test_file_pointer_reset_after_validation(self):
+        report = self.make_pdf()
+        report.seek(3)
+        validate_lab_report_pdf(report)
+        self.assertEqual(report.tell(), 3)
+
+    def test_structurally_incomplete_pdf_rejected(self):
+        report = SimpleUploadedFile(
+            "report.pdf",
+            b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n",
+            content_type="application/pdf",
+        )
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_report_pdf(report)
+
+
+class LabOrderStatusTransitionTests(SimpleTestCase):
+
+    def test_pending_to_in_progress(self):
+        status = validate_lab_order_status_transition(
+            LabOrderStatus.PENDING,
+            LabOrderStatus.IN_PROGRESS,
+        )
+        self.assertEqual(status, LabOrderStatus.IN_PROGRESS)
+
+    def test_in_progress_to_completed(self):
+        status = validate_lab_order_status_transition(
+            LabOrderStatus.IN_PROGRESS,
+            LabOrderStatus.COMPLETED,
+        )
+        self.assertEqual(status, LabOrderStatus.COMPLETED)
+
+    def test_completed_cannot_reopen(self):
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_order_status_transition(
+                LabOrderStatus.COMPLETED,
+                LabOrderStatus.PENDING,
+            )
+
+    def test_status_skip_rejected(self):
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_order_status_transition(
+                LabOrderStatus.PENDING,
+                LabOrderStatus.COMPLETED,
+            )
+
+    def test_invalid_status_rejected(self):
+        with self.assertRaises(serializers.ValidationError):
+            validate_lab_order_status_transition("Pending", "Cancelled")
