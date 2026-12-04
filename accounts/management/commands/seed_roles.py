@@ -8,28 +8,25 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
 
-        roles = [
-            "Admin",
-            "Doctor",
-            "Receptionist",
-            "Lab Technician",
-            "Pharmacist",
-            "Patient",
-        ]
+        roles = {
+            "Admin": "Manage users, roles and permissions",
+            "Doctor": "Manage consultations and prescriptions",
+            "Receptionist": "Manage patients and appointments",
+            "Lab Technician": "Manage lab orders and reports",
+            "Pharmacist": "Manage medicines and dispensing",
+            "Patient": "Book appointments and view medical records",
+        }
 
-        for role_name in roles:
+        for name, description in roles.items():
 
             role, created = Role.objects.get_or_create(
-                name=role_name
+                name=name,
+                defaults={"description": description}
             )
 
             if created:
                 self.stdout.write(
-                    self.style.SUCCESS(
-                        f"Created role: {role_name}"
-                    )
+                    self.style.SUCCESS(f"Created {name}")
                 )
             else:
-                self.stdout.write(
-                    f"Role already exists: {role_name}"
-                )
+                self.stdout.write(f"{name} already exists")
