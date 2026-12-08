@@ -42,6 +42,8 @@ class PatientRegisterAPIView(APIView):
 
     authentication_classes = []
 
+    serializer_class = PatientRegistrationSerializer
+
     def post(self, request):
 
         serializer = PatientRegistrationSerializer(

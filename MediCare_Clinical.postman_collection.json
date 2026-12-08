@@ -1,0 +1,50 @@
+{
+  "info": {
+    "name": "MediCare+ Clinical API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8000"},
+    {"key": "token", "value": ""}
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]
+  },
+  "item": [
+    {
+      "name": "Doctors",
+      "item": [
+        {"name": "List doctors", "request": {"method": "GET", "url": "{{baseUrl}}/api/doctors/"}, "response": []},
+        {"name": "Doctor dashboard", "request": {"method": "GET", "url": "{{baseUrl}}/api/dashboard/doctor/"}, "response": []},
+        {"name": "List schedules", "request": {"method": "GET", "url": "{{baseUrl}}/api/doctor-schedules/"}, "response": []},
+        {"name": "List leaves", "request": {"method": "GET", "url": "{{baseUrl}}/api/doctor-leaves/"}, "response": []}
+      ]
+    },
+    {
+      "name": "Prescriptions",
+      "item": [
+        {"name": "Lookup drug", "request": {"method": "GET", "url": "{{baseUrl}}/api/drugs/lookup/?name=aspirin"}, "response": []}
+      ]
+    },
+    {
+      "name": "Laboratory",
+      "item": [
+        {"name": "List laboratory tests", "request": {"method": "GET", "url": "{{baseUrl}}/api/lab-tests/"}, "response": []},
+        {"name": "Create laboratory test", "request": {
+          "method": "POST",
+          "header": [{"key": "Content-Type", "value": "application/json"}],
+          "body": {"mode": "raw", "raw": "{\n  \"name\": \"Complete Blood Count\",\n  \"price\": \"350.00\",\n  \"description\": \"Measures blood cells\"\n}"},
+          "url": "{{baseUrl}}/api/lab-tests/"
+        }, "response": []}
+      ]
+    },
+    {
+      "name": "Documentation",
+      "item": [
+        {"name": "OpenAPI schema", "request": {"method": "GET", "url": "{{baseUrl}}/api/schema/"}, "response": []},
+        {"name": "Swagger UI", "request": {"method": "GET", "url": "{{baseUrl}}/api/docs/"}, "response": []}
+      ]
+    }
+  ]
+}
