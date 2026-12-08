@@ -1,0 +1,535 @@
+{
+  "info": {
+    "name": "MediCare+ Patient and Appointment APIs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "patientEmail", "value": "" },
+    { "key": "doctorEmail", "value": "" },
+    { "key": "doctorId", "value": "1" },
+    { "key": "doctorUserId", "value": "3" },
+    { "key": "doctorScheduleId", "value": "" },
+    { "key": "doctorLeaveId", "value": "" },
+    { "key": "patientId", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "noShowAppointmentId", "value": "" },
+    { "key": "appointmentStartTime", "value": "09:00:00" },
+    { "key": "pincode", "value": "600001" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const appointmentDate = new Date();",
+          "appointmentDate.setUTCDate(appointmentDate.getUTCDate() + 7);",
+          "pm.collectionVariables.set('appointmentDate', appointmentDate.toISOString().slice(0, 10));",
+          "pm.collectionVariables.set('patientEmail', 'patient.test.' + Date.now() + '@example.com');",
+          "pm.collectionVariables.set('doctorEmail', 'doctor.test.' + Date.now() + '@example.com');",
+          "pm.collectionVariables.set('appointmentDayOfWeek', String((appointmentDate.getUTCDay() + 6) % 7));",
+          "const rescheduleDate = new Date(appointmentDate);",
+          "rescheduleDate.setUTCDate(rescheduleDate.getUTCDate() + 1);",
+          "pm.collectionVariables.set('rescheduleDate', rescheduleDate.toISOString().slice(0, 10));",
+          "const doctorLeaveDate = new Date(appointmentDate);",
+          "doctorLeaveDate.setUTCDate(doctorLeaveDate.getUTCDate() + 7);",
+          "pm.collectionVariables.set('doctorLeaveDate', doctorLeaveDate.toISOString().slice(0, 10));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Pincode and Patient APIs",
+      "item": [
+        {
+          "name": "Look up Indian pincode",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/utils/pincode/{{pincode}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Register patient",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Demo\",\n  \"last_name\": \"Patient\",\n  \"email\": \"{{patientEmail}}\",\n  \"password\": \"River!Lamp#9042\",\n  \"phone\": \"9876500001\",\n  \"dob\": \"1995-05-10\",\n  \"gender\": \"Female\",\n  \"blood_group\": \"O+\",\n  \"address\": \"10 Test Street\",\n  \"pincode\": \"600001\",\n  \"city\": \"Chennai\",\n  \"district\": \"Chennai\",\n  \"state\": \"Tamil Nadu\",\n  \"emergency_contact\": \"9876500002\",\n  \"allergies\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('patientId', pm.response.json().patient.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List patients",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/"
+          },
+          "response": []
+        },
+        {
+          "name": "Retrieve patient",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Available Appointment Slots",
+      "item": [
+        {
+          "name": "List available slots",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/{{doctorId}}/slots/?date={{appointmentDate}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointment Booking",
+      "item": [
+        {
+          "name": "Book appointment for current patient",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('appointmentId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient\": \"{{patientId}}\",\n  \"doctor\": \"{{doctorId}}\",\n  \"date\": \"{{appointmentDate}}\",\n  \"start_time\": \"{{appointmentStartTime}}\",\n  \"reason\": \"General consultation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointment Cancellation",
+      "item": [
+        {
+          "name": "Cancel eligible booked appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointment Rescheduling",
+      "item": [
+        {
+          "name": "Reschedule booked appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{rescheduleDate}}\",\n  \"start_time\": \"{{appointmentStartTime}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/reschedule/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointment Status Transitions",
+      "item": [
+        {
+          "name": "Check in appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Checked In\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status/"
+          },
+          "response": []
+        },
+        {
+          "name": "Mark appointment in consultation",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"In Consultation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status/"
+          },
+          "response": []
+        },
+        {
+          "name": "Complete appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Completed\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Daily Queue and Receptionist Dashboard",
+      "item": [
+        {
+          "name": "View today's queue",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/queue/today/"
+          },
+          "response": []
+        },
+        {
+          "name": "View receptionist dashboard",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/receptionist/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "No-show Management",
+      "description": "Use an appointment eligible under the configured no-show grace period.",
+      "item": [
+        {
+          "name": "Mark eligible appointment as no-show",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"No Show\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{noShowAppointmentId}}/status/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Doctor Reviews",
+      "description": "Submit a review for a completed appointment, or list a doctor's reviews.",
+      "item": [
+        {
+          "name": "Review completed appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Excellent care.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/review/"
+          },
+          "response": []
+        },
+        {
+          "name": "List doctor's reviews",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/{{doctorId}}/reviews/"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Existing Clinical APIs",
+      "item": [
+        {
+          "name": "Create doctor account",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Maya\",\n  \"last_name\": \"Rao\",\n  \"email\": \"{{doctorEmail}}\",\n  \"phone\": \"9876500010\",\n  \"password\": \"River!Doctor#9042\"\n}"
+            },
+            "url": "{{baseUrl}}/api/doctor-accounts/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('doctorUserId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List doctors",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/"
+          },
+          "response": []
+        },
+        {
+          "name": "Create doctor",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{doctorUserId}}\",\n  \"specialization\": \"General Medicine\",\n  \"qualification\": \"MBBS, MD\",\n  \"experience_years\": 8,\n  \"consultation_fee\": \"500.00\",\n  \"is_available\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/doctors/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('doctorId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Retrieve doctor details",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/{{doctorId}}/"
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor dashboard",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/doctor/"
+          },
+          "response": []
+        },
+        {
+          "name": "List schedules",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctor-schedules/"
+          },
+          "response": []
+        },
+        {
+          "name": "Create doctor schedule",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": \"{{doctorId}}\",\n  \"day_of_week\": \"{{appointmentDayOfWeek}}\",\n  \"start_time\": \"09:00:00\",\n  \"end_time\": \"17:00:00\",\n  \"slot_duration\": 30,\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/doctor-schedules/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('doctorScheduleId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List leaves",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctor-leaves/"
+          },
+          "response": []
+        },
+        {
+          "name": "Create doctor leave",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": \"{{doctorId}}\",\n  \"leave_date\": \"{{doctorLeaveDate}}\",\n  \"reason\": \"Testing leave management\"\n}"
+            },
+            "url": "{{baseUrl}}/api/doctor-leaves/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('doctorLeaveId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Lookup drug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/drugs/lookup/?name=aspirin"
+          },
+          "response": []
+        },
+        {
+          "name": "List laboratory tests",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/lab-tests/"
+          },
+          "response": []
+        },
+        {
+          "name": "Create laboratory test",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Complete Blood Count\",\n  \"price\": \"350.00\",\n  \"description\": \"Measures blood cells\"\n}"
+            },
+            "url": "{{baseUrl}}/api/lab-tests/"
+          },
+          "response": []
+        },
+        {
+          "name": "OpenAPI schema",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/schema/"
+          },
+          "response": []
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/docs/"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,701 @@
+{
+  "info": {
+    "name": "MediCare+ Receptionist Local API Tests",
+    "description": "Use only against the isolated local development database with DEBUG=True, RECEPTIONIST_API_TEST_MODE=True, and Postman Authorization set to No Auth. Run `python manage.py seed_roles` before creating receptionist accounts. Receptionist account CRUD is local-only without authentication; outside that gate it requires admin staff. Deleting an account deactivates it rather than permanently removing it. This collection intentionally has no doctor, schedule, leave, clinical, pharmacy, staff, role, or billing write requests. Billing and notifications are not implemented.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "receptionistId", "value": "" },
+    { "key": "receptionistEmail", "value": "" },
+    { "key": "receptionistPassword", "value": "Secure-Receptionist-Pass!2026" },
+    { "key": "patientId", "value": "" },
+    { "key": "doctorId", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "todayAppointmentId", "value": "" },
+    { "key": "overdueAppointmentId", "value": "" },
+    { "key": "appointmentDate", "value": "" },
+    { "key": "rescheduleDate", "value": "" },
+    { "key": "yesterdayDate", "value": "" },
+    { "key": "appointmentStartTime", "value": "09:00:00" },
+    { "key": "pincode", "value": "600001" }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const today = new Date();",
+          "const future = new Date(today); future.setDate(future.getDate() + 7);",
+          "const reschedule = new Date(today); reschedule.setDate(reschedule.getDate() + 8);",
+          "const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);",
+          "const asDate = (value) => [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');",
+          "pm.collectionVariables.set('appointmentDate', asDate(future));",
+          "pm.collectionVariables.set('rescheduleDate', asDate(reschedule));",
+          "pm.collectionVariables.set('yesterdayDate', asDate(yesterday));",
+          "pm.collectionVariables.set('walkInEmail', 'walkin.' + Date.now() + '@example.test');",
+          "pm.collectionVariables.set('receptionistEmail', 'receptionist.' + Date.now() + '@example.test');"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Receptionist Account CRUD",
+      "description": "These requests manage receptionist accounts only. Registration always assigns the active Receptionist role and never accepts staff/superuser privileges. DELETE performs soft deactivation.",
+      "item": [
+        {
+          "name": "List receptionist accounts",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/receptionists/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Page contains an array', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Register receptionist account",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Rita\",\n  \"last_name\": \"Receptionist\",\n  \"email\": \"{{receptionistEmail}}\",\n  \"phone\": \"9876505010\",\n  \"password\": \"{{receptionistPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/receptionists/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Account has Receptionist role', () => pm.expect(body.role).to.eql('Receptionist'));",
+                  "pm.test('Password is not returned', () => pm.expect(body).not.to.have.property('password'));",
+                  "if (body.id) pm.collectionVariables.set('receptionistId', String(body.id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Retrieve receptionist account",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/receptionists/{{receptionistId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Update receptionist account",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Rina\",\n  \"phone\": \"9876505011\"\n}"
+            },
+            "url": "{{baseUrl}}/api/receptionists/{{receptionistId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Deactivate receptionist account",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/receptionists/{{receptionistId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Patients and Pincode",
+      "description": "Patient registration is public. Patient listing, retrieval, updates, and receptionist-created walk-ins use the local receptionist role when the development gate is enabled.",
+      "item": [
+        {
+          "name": "List seeded patients (sets patientId)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/?search=receptionist.patient.1%40example.test"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Patient page is present', () => pm.expect(body.results).to.be.an('array').that.is.not.empty);",
+                  "if (body.results && body.results.length) pm.collectionVariables.set('patientId', String(body.results[0].id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Register walk-in patient",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Walk-in\",\n  \"last_name\": \"Patient\",\n  \"email\": \"{{walkInEmail}}\",\n  \"password\": \"Strong-Walkin-Password-2026!\",\n  \"phone\": \"9876504099\",\n  \"dob\": \"1992-06-15\",\n  \"gender\": \"Other\",\n  \"blood_group\": \"O+\",\n  \"address\": \"11 Synthetic Reception Road\",\n  \"pincode\": \"600001\",\n  \"city\": \"Chennai\",\n  \"district\": \"Chennai\",\n  \"state\": \"Tamil Nadu\",\n  \"emergency_contact\": \"9876504098\",\n  \"allergies\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/api/patients/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.patient && body.patient.id) pm.collectionVariables.set('patientId', String(body.patient.id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Retrieve patient",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Update patient contact details",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"9876504097\",\n  \"city\": \"Chennai Central\"\n}"
+            },
+            "url": "{{baseUrl}}/api/patients/{{patientId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Look up Indian pincode",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/utils/pincode/{{pincode}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Pincode lookup returns 200 or reports provider unavailable', () => pm.expect([200, 400, 503]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Doctor Discovery (Read Only)",
+      "description": "Doctors, schedules, and leaves are synthetic records created by the seed command. Receptionists may discover them but cannot create or modify clinical resources.",
+      "item": [
+        {
+          "name": "List doctors (sets doctorId)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/?search=receptionist.doctor.1%40example.test"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Doctor page is present', () => pm.expect(body.results).to.be.an('array').that.is.not.empty);",
+                  "if (body.results && body.results.length) pm.collectionVariables.set('doctorId', String(body.results[0].id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Retrieve doctor",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/{{doctorId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Filter doctors by fee, rating, and availability",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/?consultation_fee_min=500&consultation_fee_max=700&available_on={{appointmentDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List doctor schedules",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctor-schedules/?doctor={{doctorId}}&is_active=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List doctor leaves",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctor-leaves/?doctor={{doctorId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List available appointment slots (sets appointmentStartTime)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/doctors/{{doctorId}}/slots/?date={{appointmentDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.available_slots && body.available_slots.length) pm.collectionVariables.set('appointmentStartTime', body.available_slots[0].start_time);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointment Management",
+      "description": "Run slot discovery before booking. The receptionist may book, reschedule, cancel, check in, and mark an overdue booked appointment as no-show; clinical consultation/completion transitions remain denied.",
+      "item": [
+        {
+          "name": "Book appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient\": \"{{patientId}}\",\n  \"doctor\": \"{{doctorId}}\",\n  \"date\": \"{{appointmentDate}}\",\n  \"start_time\": \"{{appointmentStartTime}}\",\n  \"reason\": \"General consultation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.id) pm.collectionVariables.set('appointmentId', String(body.id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List appointments for selected date",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/?date={{appointmentDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Retrieve appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reschedule appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{rescheduleDate}}\",\n  \"start_time\": \"{{appointmentStartTime}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/reschedule/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Cancel appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is Cancelled', () => pm.expect(pm.response.json().status).to.eql('Cancelled'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List yesterday's overdue booked appointment (sets overdueAppointmentId)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/?date={{yesterdayDate}}&status=Booked"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.results && body.results.length) pm.collectionVariables.set('overdueAppointmentId', String(body.results[0].id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Mark overdue appointment as no-show",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"No-show\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{overdueAppointmentId}}/status/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is No-show', () => pm.expect(pm.response.json().status).to.eql('No-show'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Daily Queue and Receptionist Dashboard",
+      "description": "The seed command creates today's synthetic status examples. The queue alias is /api/queue/today/; the legacy /api/appointments/queue/today/ path is also preserved.",
+      "item": [
+        {
+          "name": "Today's queue (sets a booked appointment ID)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/queue/today/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const booked = (body.queue || []).find(item => item.status === 'Booked');",
+                  "if (booked) pm.collectionVariables.set('todayAppointmentId', String(booked.appointment_id));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Today's queue filtered to checked-in",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/queue/today/?status=Checked-in"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('All rows are checked in', () => pm.expect(pm.response.json().queue.every(item => item.status === 'Checked-in')).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Check in a booked appointment",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Checked-in\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{todayAppointmentId}}/status/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is Checked-in', () => pm.expect(pm.response.json().status).to.eql('Checked-in'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Receptionist dashboard (billing explicitly unavailable)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/receptionist/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Billing is not fabricated', () => { const billing = pm.response.json().billing; pm.expect(billing.available).to.eql(false); pm.expect(billing.outstanding_amount).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}
