@@ -13,10 +13,7 @@ class ReceptionistAccountSerializer(serializers.ModelSerializer):
         trim_whitespace=False,
         style={"input_type": "password"},
     )
-    role = serializers.CharField(
-        source="role.name",
-        read_only=True,
-    )
+    role = serializers.CharField(source="role.name", read_only=True)
 
     class Meta:
         model = User
@@ -139,3 +136,115 @@ class ReceptionistAccountSerializer(serializers.ModelSerializer):
                 }) from error
             raise
         return instance
+
+
+def get_active_pharmacist_role():
+    role, _ = Role.objects.get_or_create(
+        name="Pharmacist",
+        defaults={
+            "description": (
+                "Handles medicine inventory and prescription dispensing."
+            )
+        },
+    )
+    if not role.is_active:
+        raise serializers.ValidationError({
+            "role": "Pharmacist role is currently inactive."
+        })
+    return role
+
+
+class BasePharmacistUserSerializer(serializers.ModelSerializer):
+    role = serializers.CharField(source="role.name", read_only=True)
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "phone",
+            "role",
+            "is_active",
+            "date_joined",
+            "password",
+        ]
+        read_only_fields = ["id", "role", "date_joined"]
+
+    def validate_email(self, value):
+        email = value.strip().lower()
+        users = User.objects.filter(email__iexact=email)
+        if self.instance is not None:
+            users = users.exclude(pk=self.instance.pk)
+        if users.exists():
+            raise serializers.ValidationError(
+                "A user with this email already exists."
+            )
+        return email
+
+    def validate_first_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("First name cannot be empty.")
+        return value
+
+    def validate_last_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Last name cannot be empty.")
+        return value
+
+    def validate_phone(self, value):
+        return value.strip()
+
+    def validate_password(self, value):
+        try:
+            validate_password(value, user=self.instance)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(list(error.messages)) from error
+        return value
+
+    def create(self, validated_data):
+        role = get_active_pharmacist_role()
+        password = validated_data.pop("password")
+        return User.objects.create_user(
+            password=password,
+            role=role,
+            **validated_data,
+        )
+
+
+class PharmacistRegistrationSerializer(BasePharmacistUserSerializer):
+    class Meta(BasePharmacistUserSerializer.Meta):
+        read_only_fields = ["id", "role", "is_active", "date_joined"]
+
+
+class PharmacistSerializer(BasePharmacistUserSerializer):
+    password = serializers.CharField(
+        write_only=True,
+        min_length=8,
+        required=False,
+    )
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get("password"):
+            raise serializers.ValidationError({
+                "password": "Password is required when creating a pharmacist."
+            })
+        return attrs
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance
+
+
+class PharmacistProfileSerializer(PharmacistSerializer):
+    class Meta(PharmacistSerializer.Meta):
+        read_only_fields = ["id", "role", "is_active", "date_joined"]

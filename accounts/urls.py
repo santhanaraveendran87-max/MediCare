@@ -1,20 +1,30 @@
 from django.urls import path
-
 from .views import (
-    ReceptionistAccountDetailAPIView,
-    ReceptionistAccountListCreateAPIView,
+    PharmacistDetailView,
+    PharmacistListCreateView,
+    PharmacistMeView,
+    PharmacistRegistrationView,
 )
-
 
 urlpatterns = [
     path(
-        "receptionists/",
-        ReceptionistAccountListCreateAPIView.as_view(),
-        name="receptionist-account-list-create",
+        "register/pharmacist/",
+        PharmacistRegistrationView.as_view(),
+        name="pharmacist-register",
     ),
     path(
-        "receptionists/<int:pk>/",
-        ReceptionistAccountDetailAPIView.as_view(),
-        name="receptionist-account-detail",
+        "pharmacists/",
+        PharmacistListCreateView.as_view(),
+        name="pharmacist-list-create",
+    ),
+    path(
+        "pharmacists/<int:pk>/",
+        PharmacistDetailView.as_view(),
+        name="pharmacist-detail",
+    ),
+    path(
+        "pharmacist/me/",
+        PharmacistMeView.as_view(),
+        name="pharmacist-me",
     ),
 ]
