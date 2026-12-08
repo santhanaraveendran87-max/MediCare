@@ -362,7 +362,11 @@ class DrugLookupAPITests(APITestCase):
         mock_lookup.assert_not_called()
 
 
-    @override_settings(DEBUG=True, CLINICAL_DEV_MODE=True)
+    @override_settings(
+        DEBUG=True,
+        LOCAL_API_TEST_MODE_ENABLED=True,
+        CLINICAL_DEV_MODE=True,
+    )
     @patch("prescriptions.views.lookup_drug", return_value={"drug_name": "aspirin"})
     def test_development_lookup_without_authentication(self, mock_lookup):
         self.client.force_authenticate(user=None)
@@ -373,7 +377,11 @@ class DrugLookupAPITests(APITestCase):
                 self.assertEqual(response.data["drug_name"], "aspirin")
         self.assertEqual(mock_lookup.call_count, 2)
 
-    @override_settings(DEBUG=False, CLINICAL_DEV_MODE=True)
+    @override_settings(
+        DEBUG=False,
+        LOCAL_API_TEST_MODE_ENABLED=True,
+        CLINICAL_DEV_MODE=True,
+    )
     @patch("prescriptions.views.lookup_drug")
     def test_development_lookup_requires_debug(self, mock_lookup):
         self.client.force_authenticate(user=None)

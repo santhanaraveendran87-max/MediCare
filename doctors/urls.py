@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    DoctorAccountCreateAPIView,
     DoctorListCreateAPIView,
     DoctorDetailAPIView,
     DoctorScheduleListCreateAPIView,
@@ -12,6 +13,12 @@ from .views import (
 
 
 urlpatterns = [
+    path(
+        "doctor-accounts/",
+        DoctorAccountCreateAPIView.as_view(),
+        name="doctor-account-create",
+    ),
+
     path(
         "dashboard/doctor/",
         DoctorDashboardAPIView.as_view(),

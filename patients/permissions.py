@@ -20,9 +20,18 @@ class PatientPermission(BasePermission):
         if not user.is_active:
             return False
 
+        if user.is_superuser:
+            return True
+
         # Check active role
         if not user.role or not user.role.is_active:
             return False
+
+        if self.action in ("view", "update") and hasattr(
+            user,
+            "patient_profile",
+        ):
+            return True
 
         # Check dynamically assigned permission
         return user.role.permissions.filter(

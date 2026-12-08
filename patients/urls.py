@@ -3,11 +3,18 @@ from django.urls import path
 from .views import (
     PatientRegisterAPIView,
     PatientCreateAPIView,
-    PatientDetailAPIView
+    PatientDetailAPIView,
+    PincodeLookupAPIView,
 )
 
 
 urlpatterns = [
+
+    path(
+        "utils/pincode/<str:pincode>/",
+        PincodeLookupAPIView.as_view(),
+        name="pincode-lookup",
+    ),
 
     # Public patient registration
     path(

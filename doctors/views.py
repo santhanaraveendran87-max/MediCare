@@ -2,15 +2,17 @@ from rest_framework import generics, filters
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import (
-    IsAuthenticated,
-    IsAdminUser
-)
+from rest_framework.permissions import IsAuthenticated
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.conf import settings
+from django.db.models import Avg, Count
 
-from common.clinical_dev import ClinicalDevModeMixin
+from common.clinical_dev import (
+    ClinicalDevModeMixin,
+    get_local_development_receptionist,
+    is_local_development_request,
+)
 from common.pagination import StandardPagination
 from accounts.permissions import HasRolePermission
 
@@ -21,12 +23,38 @@ from .models import (
 )
 
 from .serializers import (
+    DoctorAccountCreateSerializer,
     DoctorSerializer,
     DoctorScheduleSerializer,
     DoctorLeaveSerializer,
     DoctorDashboardSerializer,
 )
 from .services import get_doctor_dashboard
+from .filters import DoctorFilter
+
+
+class DoctorDevModeMixin(ClinicalDevModeMixin):
+
+    @property
+    def clinical_dev_mode(self):
+        return (
+            settings.DEBUG
+            and self._local_development_request
+            and (
+                settings.CLINICAL_DEV_MODE
+                or settings.DOCTOR_API_TEST_MODE
+                or settings.RECEPTIONIST_API_TEST_MODE
+            )
+        )
+
+    @property
+    def clinical_dev_requires_user(self):
+        return settings.RECEPTIONIST_API_TEST_MODE
+
+    def get_development_user(self, request):
+        if settings.RECEPTIONIST_API_TEST_MODE:
+            return get_local_development_receptionist(request)
+        return super().get_development_user(request)
 
 
 def _role_has_permission(user, module, action):
@@ -51,17 +79,45 @@ def _own_doctor(user):
     return getattr(user, "doctor_profile", None)
 
 
-def _clinical_dev_bypass():
-    return settings.DEBUG and settings.CLINICAL_DEV_MODE
+def _doctor_dev_bypass(request):
+    return (
+        request is not None
+        and settings.DEBUG
+        and settings.LOCAL_API_TEST_MODE_ENABLED
+        and not settings.RECEPTIONIST_API_TEST_MODE
+        and (
+            settings.CLINICAL_DEV_MODE
+            or settings.DOCTOR_API_TEST_MODE
+        )
+        and is_local_development_request(request)
+    )
+
+
+class DoctorAccountCreateAPIView(
+    DoctorDevModeMixin,
+    generics.CreateAPIView,
+):
+    serializer_class = DoctorAccountCreateSerializer
+    required_permissions = {
+        "POST": ("doctors", "create"),
+    }
+
+    def get_permissions(self):
+        if _doctor_dev_bypass(self.request):
+            return []
+        return [IsAuthenticated(), HasRolePermission()]
 
 
 # List and create doctor profiles
 class DoctorListCreateAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     generics.ListCreateAPIView
 ):
 
-    queryset = Doctor.objects.select_related("user").all()
+    queryset = Doctor.objects.select_related("user").annotate(
+        average_rating=Avg("appointments__review__rating"),
+        review_count=Count("appointments__review", distinct=True),
+    )
 
     serializer_class = DoctorSerializer
 
@@ -73,15 +129,12 @@ class DoctorListCreateAPIView(
         filters.OrderingFilter
     ]
 
-    filterset_fields = [
-        "specialization",
-        "is_available",
-        "experience_years"
-    ]
+    filterset_class = DoctorFilter
 
     search_fields = [
         "user__first_name",
         "user__last_name",
+        "user__email",
         "specialization",
         "qualification"
     ]
@@ -90,7 +143,8 @@ class DoctorListCreateAPIView(
         "consultation_fee",
         "experience_years",
         "created_at",
-        "user__first_name"
+        "user__first_name",
+        "average_rating",
     ]
 
     ordering = ["id"]
@@ -100,13 +154,13 @@ class DoctorListCreateAPIView(
     }
 
     def get_permissions(self):
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return []
         return [IsAuthenticated(), HasRolePermission()]
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
         if _role_has_permission(user, "doctors", "view_all"):
@@ -117,11 +171,14 @@ class DoctorListCreateAPIView(
 
 # Retrieve and update doctor profiles
 class DoctorDetailAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     generics.RetrieveUpdateAPIView
 ):
 
-    queryset = Doctor.objects.select_related("user").all()
+    queryset = Doctor.objects.select_related("user").annotate(
+        average_rating=Avg("appointments__review__rating"),
+        review_count=Count("appointments__review", distinct=True),
+    )
 
     serializer_class = DoctorSerializer
     required_permissions = {
@@ -135,17 +192,20 @@ class DoctorDetailAPIView(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
-        if _role_has_permission(user, "doctors", "manage_all"):
+        if (
+            _role_has_permission(user, "doctors", "manage_all")
+            or _role_has_permission(user, "doctors", "view_all")
+        ):
             return queryset
         doctor = _own_doctor(user)
         return queryset.filter(pk=doctor.pk) if doctor else queryset.none()
 
 
 class DoctorDashboardAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     APIView,
 ):
     clinical_dev_requires_user = True
@@ -155,16 +215,12 @@ class DoctorDashboardAPIView(
     }
 
     def get_permissions(self):
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return []
         return [IsAuthenticated(), HasRolePermission()]
 
     def get(self, request):
-        if _clinical_dev_bypass():
-            doctor = _own_doctor(request.user)
-        else:
-            doctor = _own_doctor(request.user)
-
+        doctor = _own_doctor(request.user)
         if doctor is None:
             return Response(
                 {"detail": "An active doctor profile is required."},
@@ -179,7 +235,7 @@ class DoctorDashboardAPIView(
 
 # List and create doctor schedules
 class DoctorScheduleListCreateAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     generics.ListCreateAPIView
 ):
 
@@ -208,10 +264,13 @@ class DoctorScheduleListCreateAPIView(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
-        if _role_has_permission(user, "doctors", "manage_all_schedules"):
+        if (
+            _role_has_permission(user, "doctors", "manage_all_schedules")
+            or _role_has_permission(user, "doctors", "view_all_schedules")
+        ):
             return queryset
         doctor = _own_doctor(user)
         return queryset.filter(doctor=doctor) if doctor else queryset.none()
@@ -219,7 +278,7 @@ class DoctorScheduleListCreateAPIView(
 
 # Retrieve, update and delete doctor schedules
 class DoctorScheduleDetailAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     generics.RetrieveUpdateDestroyAPIView
 ):
 
@@ -240,10 +299,13 @@ class DoctorScheduleDetailAPIView(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
-        if _role_has_permission(user, "doctors", "manage_all_schedules"):
+        if (
+            _role_has_permission(user, "doctors", "manage_all_schedules")
+            or _role_has_permission(user, "doctors", "view_all_schedules")
+        ):
             return queryset
         doctor = _own_doctor(user)
         return queryset.filter(doctor=doctor) if doctor else queryset.none()
@@ -251,7 +313,7 @@ class DoctorScheduleDetailAPIView(
 
 # List and create doctor leave records
 class DoctorLeaveListCreateAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     generics.ListCreateAPIView
 ):
 
@@ -289,10 +351,13 @@ class DoctorLeaveListCreateAPIView(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
-        if _role_has_permission(user, "doctors", "manage_all_leaves"):
+        if (
+            _role_has_permission(user, "doctors", "manage_all_leaves")
+            or _role_has_permission(user, "doctors", "view_all_leaves")
+        ):
             return queryset
         doctor = _own_doctor(user)
         return queryset.filter(doctor=doctor) if doctor else queryset.none()
@@ -300,7 +365,7 @@ class DoctorLeaveListCreateAPIView(
 
 # Retrieve and delete doctor leave records
 class DoctorLeaveDetailAPIView(
-    ClinicalDevModeMixin,
+    DoctorDevModeMixin,
     generics.RetrieveDestroyAPIView
 ):
 
@@ -319,10 +384,13 @@ class DoctorLeaveDetailAPIView(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if _clinical_dev_bypass():
+        if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
-        if _role_has_permission(user, "doctors", "manage_all_leaves"):
+        if (
+            _role_has_permission(user, "doctors", "manage_all_leaves")
+            or _role_has_permission(user, "doctors", "view_all_leaves")
+        ):
             return queryset
         doctor = _own_doctor(user)
         return queryset.filter(doctor=doctor) if doctor else queryset.none()

@@ -20,19 +20,25 @@ from .services import (
 
 
 # Enable token-free testing
-@override_settings(DEBUG=True, CLINICAL_DEV_MODE=True)
+@override_settings(
+    DEBUG=True,
+    LOCAL_API_TEST_MODE_ENABLED=True,
+    CLINICAL_DEV_MODE=True,
+)
 class DoctorManagementTests(APITestCase):
 
     # Create test data
     def setUp(self):
 
         User = get_user_model()
+        doctor_role = Role.objects.create(name="Doctor", is_active=True)
 
         self.user = User.objects.create_user(
             email="testdoctor@example.com",
             password="TestPassword123!",
             first_name="Arun",
-            last_name="Kumar"
+            last_name="Kumar",
+            role=doctor_role,
         )
 
         self.doctor = Doctor.objects.create(
@@ -530,9 +536,8 @@ class DoctorManagementTests(APITestCase):
     @override_settings(DEBUG=False, CLINICAL_DEV_MODE=False)
     def test_dynamic_permission_revocation_and_inactive_role(self):
         permission = Permission.objects.create(module="doctors", action="view")
-        role = Role.objects.create(name="Doctor", is_active=True)
+        role = self.user.role
         role.permissions.add(permission)
-        self.user.role = role
         self.user.is_active = True
         self.user.save()
         self.client.force_authenticate(user=self.user)
@@ -726,3 +731,157 @@ class DoctorScopedAuthorizationTests(APITestCase):
         self.client.force_authenticate(user=None)
         response = self.client.get(reverse("doctor-dashboard"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+@override_settings(
+    DEBUG=True,
+    LOCAL_API_TEST_MODE_ENABLED=True,
+    CLINICAL_DEV_MODE=False,
+    DOCTOR_API_TEST_MODE=False,
+)
+class DoctorAPITestModeTests(APITestCase):
+
+    def setUp(self):
+        User = get_user_model()
+        self.doctor_role = Role.objects.create(
+            name="Doctor",
+            is_active=True,
+        )
+        self.user = User.objects.create_user(
+            email="doctor-create-test@example.com",
+            password="Secure-Test-Pass!2026",
+            first_name="Test",
+            last_name="Doctor",
+            role=self.doctor_role,
+        )
+        self.url = reverse("doctor-list-create")
+        self.payload = {
+            "user": self.user.pk,
+            "specialization": "General Medicine",
+            "qualification": "MBBS",
+            "experience_years": 5,
+            "consultation_fee": "500.00",
+            "is_available": True,
+        }
+
+    def test_explicit_debug_mode_allows_doctor_apis_without_token(self):
+        with self.settings(DOCTOR_API_TEST_MODE=True):
+            response = self.client.post(
+                self.url,
+                self.payload,
+                format="json",
+            )
+            list_response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(list_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(list_response.data["count"], 1)
+
+    def test_test_mode_is_disabled_by_default(self):
+        response = self.client.post(
+            self.url,
+            self.payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_test_mode_cannot_be_enabled_when_debug_is_false(self):
+        with self.settings(DEBUG=False, DOCTOR_API_TEST_MODE=True):
+            response = self.client.post(
+                self.url,
+                self.payload,
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_doctor_account_creation_assigns_active_doctor_role(self):
+        response = self.client.post(
+            reverse("doctor-account-create"),
+            {
+                "first_name": "Maya",
+                "last_name": "Rao",
+                "email": "maya.rao@example.com",
+                "phone": "9876543210",
+                "password": "Strong!Doctor-Test-932",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        with self.settings(DOCTOR_API_TEST_MODE=True):
+            response = self.client.post(
+                reverse("doctor-account-create"),
+                {
+                    "first_name": "Maya",
+                    "last_name": "Rao",
+                    "email": "maya.rao@example.com",
+                    "phone": "9876543210",
+                    "password": "Strong!Doctor-Test-932",
+                },
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["role"], "Doctor")
+        self.assertNotIn("password", response.data)
+        doctor_user = get_user_model().objects.get(pk=response.data["id"])
+        self.assertEqual(doctor_user.first_name, "Maya")
+        self.assertEqual(doctor_user.last_name, "Rao")
+        self.assertEqual(doctor_user.phone, "9876543210")
+        self.assertTrue(doctor_user.check_password("Strong!Doctor-Test-932"))
+
+    def test_doctor_profile_rejects_non_doctor_role(self):
+        patient_role = Role.objects.create(
+            name="Patient",
+            is_active=True,
+        )
+        patient_user = get_user_model().objects.create_user(
+            email="patient-not-doctor@example.com",
+            password="Secure-Patient-Pass!2026",
+            first_name="Pia",
+            last_name="Patient",
+            role=patient_role,
+        )
+        payload = dict(self.payload, user=patient_user.pk)
+
+        with self.settings(DOCTOR_API_TEST_MODE=True):
+            response = self.client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Doctor role", str(response.data["user"]))
+
+    def test_doctor_profile_rejects_inactive_doctor_role(self):
+        self.doctor_role.is_active = False
+        self.doctor_role.save(update_fields=["is_active"])
+
+        with self.settings(DOCTOR_API_TEST_MODE=True):
+            response = self.client.post(
+                self.url,
+                self.payload,
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Doctor role", str(response.data["user"]))
+
+    def test_doctor_profile_prevents_duplicate_creation(self):
+        with self.settings(DOCTOR_API_TEST_MODE=True):
+            first = self.client.post(
+                self.url,
+                self.payload,
+                format="json",
+            )
+            duplicate = self.client.post(
+                self.url,
+                self.payload,
+                format="json",
+            )
+
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)

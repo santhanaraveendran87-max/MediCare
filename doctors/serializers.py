@@ -1,10 +1,102 @@
+import re
+
 from rest_framework import serializers
-from .models import Doctor
-from .models import Doctor, DoctorSchedule
-from rest_framework import serializers
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
+
+from accounts.models import Role
 
 from .models import Doctor, DoctorSchedule, DoctorLeave
+
+
+User = get_user_model()
+
+
+class DoctorAccountCreateSerializer(serializers.ModelSerializer):
+    phone = serializers.CharField(max_length=15, trim_whitespace=True)
+    password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+        style={"input_type": "password"},
+    )
+    role = serializers.CharField(source="role.name", read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+            "password",
+            "role",
+        ]
+        read_only_fields = ["id", "role"]
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "A user with this email already exists."
+            )
+        return value
+
+    def validate_phone(self, value):
+        if not re.fullmatch(r"[6-9][0-9]{9}", value):
+            raise serializers.ValidationError(
+                "Enter a valid 10-digit Indian mobile number."
+            )
+        return value
+
+    def validate(self, attrs):
+        try:
+            validate_password(
+                attrs["password"],
+                user=User(
+                    email=attrs.get("email"),
+                    first_name=attrs.get("first_name"),
+                    last_name=attrs.get("last_name"),
+                ),
+            )
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({
+                "password": error.messages,
+            }) from error
+        return attrs
+
+    def create(self, validated_data):
+        password = validated_data.pop("password")
+        role = Role.objects.filter(
+            name__iexact="Doctor",
+            is_active=True,
+        ).first()
+        if role is None:
+            raise serializers.ValidationError({
+                "role": (
+                    "The active Doctor role is unavailable. "
+                    "Run the seed_roles management command first."
+                ),
+            })
+
+        try:
+            with transaction.atomic():
+                return User.objects.create_user(
+                    password=password,
+                    role=role,
+                    **validated_data,
+                )
+        except IntegrityError as error:
+            if User.objects.filter(
+                email__iexact=validated_data["email"],
+            ).exists():
+                raise serializers.ValidationError({
+                    "email": "A user with this email already exists.",
+                }) from error
+            raise
 
 
 class DoctorDashboardSerializer(serializers.Serializer):
@@ -38,6 +130,9 @@ class DoctorSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
+
     class Meta:
 
         model = Doctor
@@ -53,15 +148,28 @@ class DoctorSerializer(serializers.ModelSerializer):
             "experience_years",
             "consultation_fee",
             "is_available",
+            "average_rating",
+            "review_count",
             "created_at",
             "updated_at"
         ]
 
         read_only_fields = [
             "id",
+            "average_rating",
+            "review_count",
             "created_at",
             "updated_at"
         ]
+
+    @extend_schema_field(serializers.FloatField(allow_null=True))
+    def get_average_rating(self, obj):
+        rating = getattr(obj, "average_rating", None)
+        return float(rating) if rating is not None else None
+
+    @extend_schema_field(serializers.IntegerField())
+    def get_review_count(self, obj):
+        return getattr(obj, "review_count", 0)
 
     # Validate consultation fee
     def validate_consultation_fee(self, value):
@@ -115,7 +223,17 @@ class DoctorSerializer(serializers.ModelSerializer):
                 "The user account is inactive."
             )
 
-        if not self.instance and Doctor.objects.filter(user=value).exists():
+        if not value.role or not value.role.is_active or (
+            value.role.name.casefold() != "doctor"
+        ):
+            raise serializers.ValidationError(
+                "An active Doctor role is required for a doctor profile."
+            )
+
+        existing_profiles = Doctor.objects.filter(user=value)
+        if self.instance:
+            existing_profiles = existing_profiles.exclude(pk=self.instance.pk)
+        if existing_profiles.exists():
             raise serializers.ValidationError(
                 "A doctor profile already exists for this user."
             )

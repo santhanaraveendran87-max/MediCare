@@ -359,3 +359,42 @@ class PatientManagementSerializer(serializers.ModelSerializer):
         instance.save()
 
         return instance
+
+
+class PincodeLookupRequestSerializer(serializers.Serializer):
+
+    pincode = serializers.RegexField(
+        regex=r"^[1-9][0-9]{5}$",
+        error_messages={
+            "invalid": "Enter a valid six-digit Indian pincode."
+        },
+    )
+
+
+class PincodePostOfficeSerializer(serializers.Serializer):
+
+    name = serializers.CharField(allow_null=True, required=False)
+    branch_type = serializers.CharField(allow_null=True, required=False)
+    delivery_status = serializers.CharField(allow_null=True, required=False)
+    division = serializers.CharField(allow_null=True, required=False)
+    district = serializers.CharField(allow_null=True, required=False)
+    region = serializers.CharField(allow_null=True, required=False)
+    state = serializers.CharField(allow_null=True, required=False)
+    country = serializers.CharField(allow_null=True, required=False)
+    pincode = serializers.CharField(allow_null=True, required=False)
+
+
+class PincodeLookupDataSerializer(serializers.Serializer):
+
+    pincode = serializers.CharField()
+    city = serializers.CharField(allow_null=True)
+    district = serializers.CharField(allow_null=True)
+    state = serializers.CharField(allow_null=True)
+    country = serializers.CharField(allow_null=True)
+    post_offices = PincodePostOfficeSerializer(many=True)
+
+
+class PincodeLookupResponseSerializer(serializers.Serializer):
+
+    message = serializers.CharField()
+    data = PincodeLookupDataSerializer()

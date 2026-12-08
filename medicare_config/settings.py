@@ -13,26 +13,81 @@ DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = []
 
+DB_NAME = config("DB_NAME")
+DB_HOST = config("DB_HOST", default="localhost")
+LOCAL_API_TEST_DATABASE_NAME = config(
+    "LOCAL_API_TEST_DATABASE_NAME",
+    default="",
+)
+_local_test_database_name = LOCAL_API_TEST_DATABASE_NAME.casefold()
+LOCAL_API_TEST_MODE_ENABLED = (
+    DEBUG
+    and DB_HOST.casefold() in {"localhost", "127.0.0.1", "::1"}
+    and bool(LOCAL_API_TEST_DATABASE_NAME)
+    and LOCAL_API_TEST_DATABASE_NAME == DB_NAME
+    and any(
+        marker in _local_test_database_name
+        for marker in ("test", "dev", "local")
+    )
+)
+CLINICAL_DEV_ADMIN_EMAIL = config(
+    "CLINICAL_DEV_ADMIN_EMAIL",
+    default="medicare-dev-admin@localhost.invalid",
+)
+RECEPTIONIST_DEV_EMAIL = config(
+    "RECEPTIONIST_DEV_EMAIL",
+    default="medicare-receptionist@localhost.invalid",
+)
 
 # Clinical development settings
-CLINICAL_DEV_MODE = DEBUG and config(
+CLINICAL_DEV_MODE = LOCAL_API_TEST_MODE_ENABLED and config(
     "CLINICAL_DEV_MODE",
     default=False,
     cast=bool
 )
 
-CLINICAL_DEV_USER_ID = config(
-    "CLINICAL_DEV_USER_ID",
-    default=0,
-    cast=int
+DOCTOR_API_TEST_MODE = LOCAL_API_TEST_MODE_ENABLED and config(
+    "DOCTOR_API_TEST_MODE",
+    default=False,
+    cast=bool,
 )
 
-
-# Patient development settings
-PATIENT_API_TEST_MODE = DEBUG and config(
+PATIENT_API_TEST_MODE = LOCAL_API_TEST_MODE_ENABLED and config(
     "PATIENT_API_TEST_MODE",
     default=False,
-    cast=bool
+    cast=bool,
+)
+
+APPOINTMENT_API_TEST_MODE = LOCAL_API_TEST_MODE_ENABLED and config(
+    "APPOINTMENT_API_TEST_MODE",
+    default=False,
+    cast=bool,
+)
+
+RECEPTIONIST_API_TEST_MODE = LOCAL_API_TEST_MODE_ENABLED and config(
+    "RECEPTIONIST_API_TEST_MODE",
+    default=False,
+    cast=bool,
+)
+
+PINCODE_API_BASE_URL = config(
+    "PINCODE_API_BASE_URL",
+    default="https://api.postalpincode.in/pincode",
+)
+PINCODE_API_TIMEOUT = config(
+    "PINCODE_API_TIMEOUT",
+    default=5,
+    cast=int,
+)
+PINCODE_CACHE_TIMEOUT = config(
+    "PINCODE_CACHE_TIMEOUT",
+    default=86400,
+    cast=int,
+)
+APPOINTMENT_NO_SHOW_GRACE_MINUTES = config(
+    "APPOINTMENT_NO_SHOW_GRACE_MINUTES",
+    default=30,
+    cast=int,
 )
 
 
@@ -109,10 +164,10 @@ WSGI_APPLICATION = "medicare_config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": config("DB_NAME"),
+        "NAME": DB_NAME,
         "USER": config("DB_USER"),
         "PASSWORD": config("DB_PASSWORD"),
-        "HOST": config("DB_HOST", default="localhost"),
+        "HOST": DB_HOST,
         "PORT": config("DB_PORT", default="5432"),
     }
 }

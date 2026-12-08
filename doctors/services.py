@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from django.utils import timezone
 from django.apps import apps
@@ -6,6 +6,7 @@ from django.db.models import Avg
 from django.core.exceptions import FieldError
 
 from .models import DoctorLeave
+from reviews.models import DoctorReview
 
 
 def is_doctor_on_leave(doctor, date):
@@ -39,27 +40,14 @@ def is_doctor_available(doctor, date, time=None):
 
 
 def get_available_slots(doctor, date, duration_minutes=None):
-    schedule = get_doctor_schedule_for_date(doctor, date)
-    if (
-        schedule is None
-        or not doctor.is_available
-        or not doctor.user.is_active
-        or is_doctor_on_leave(doctor, date)
-    ):
-        return []
+    from appointments.services.availability import get_slot_availability
 
-    duration = timedelta(minutes=duration_minutes or schedule.slot_duration)
-    base_date = timezone.now().date()
-    if date < base_date:
-        return []
-
-    start = datetime.combine(date, schedule.start_time)
-    end = datetime.combine(date, schedule.end_time)
-    slots = []
-    while start + duration <= end:
-        slots.append(start.time().replace(second=0, microsecond=0))
-        start += duration
-    return slots
+    availability = get_slot_availability(
+        doctor,
+        date,
+        slot_duration_minutes=duration_minutes,
+    )
+    return [start for start, _ in availability.available_slots]
 
 
 def _model_field_names(model):
@@ -177,40 +165,38 @@ def get_doctor_dashboard(doctor):
                     result["statistics_status"]["today_appointments"] = "available"
 
                     if status_field:
-                        completed = todays.filter(
-                            **{status_field: "completed"}
-                        ).count()
-                        weekly = appointment_model.objects.filter(
-                            **{
-                                f"{doctor_field}_id": doctor.id,
-                                f"{date_field}__gte": week_start,
-                                f"{date_field}__lte": today,
-                                status_field: "completed",
-                            }
-                        ).count()
-                        result["weekly_completed_appointment_count"] = weekly
-                        result["statistics_status"]["weekly_completed_appointments"] = "available"
+                        status_choices = getattr(
+                            appointment_model._meta.get_field(status_field),
+                            "choices",
+                            (),
+                        )
+                        completed_status = next(
+                            (
+                                value
+                                for value, _ in status_choices
+                                if str(value).casefold() == "completed"
+                            ),
+                            None,
+                        )
+                        if completed_status is not None:
+                            weekly = appointment_model.objects.filter(
+                                **{
+                                    f"{doctor_field}_id": doctor.id,
+                                    f"{date_field}__gte": week_start,
+                                    f"{date_field}__lte": today,
+                                    status_field: completed_status,
+                                }
+                            ).count()
+                            result["weekly_completed_appointment_count"] = weekly
+                            result["statistics_status"]["weekly_completed_appointments"] = "available"
                 except (FieldError, AttributeError, TypeError):
                     pass
 
-    try:
-        review_model = apps.get_model("reviews", "Review")
-    except LookupError:
-        review_model = None
-
-    if review_model is not None:
-        names = _model_field_names(review_model)
-        doctor_field = _first_field(review_model, ("doctor", "doctor_profile"))
-        rating_field = _first_field(review_model, ("rating", "score"))
-        if doctor_field and rating_field:
-            try:
-                average = review_model.objects.filter(
-                    **{f"{doctor_field}_id": doctor.id}
-                ).aggregate(value=Avg(rating_field))["value"]
-                if average is not None:
-                    result["average_rating"] = round(float(average), 2)
-                    result["statistics_status"]["average_rating"] = "available"
-            except (FieldError, AttributeError, TypeError):
-                pass
+    average = DoctorReview.objects.filter(
+        appointment__doctor=doctor,
+    ).aggregate(value=Avg("rating"))["value"]
+    if average is not None:
+        result["average_rating"] = round(float(average), 2)
+        result["statistics_status"]["average_rating"] = "available"
 
     return result

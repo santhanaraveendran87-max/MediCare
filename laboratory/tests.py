@@ -240,7 +240,11 @@ class LabTestAPITests(APITestCase):
         )
 
 
-    @override_settings(DEBUG=True, CLINICAL_DEV_MODE=True)
+    @override_settings(
+        DEBUG=True,
+        LOCAL_API_TEST_MODE_ENABLED=True,
+        CLINICAL_DEV_MODE=True,
+    )
     def test_development_lab_requests_without_authentication(self):
         self.client.force_authenticate(user=None)
         response = self.client.post(self.url, self.data, format="json")
@@ -250,7 +254,11 @@ class LabTestAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["results"][0]["name"], self.data["name"])
 
-    @override_settings(DEBUG=False, CLINICAL_DEV_MODE=True)
+    @override_settings(
+        DEBUG=False,
+        LOCAL_API_TEST_MODE_ENABLED=True,
+        CLINICAL_DEV_MODE=True,
+    )
     def test_development_lab_requests_require_debug(self):
         self.client.force_authenticate(user=None)
         self.assertEqual(self.client.get(self.url).status_code, status.HTTP_401_UNAUTHORIZED)

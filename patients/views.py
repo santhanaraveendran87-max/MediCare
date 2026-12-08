@@ -13,7 +13,9 @@ from .models import PatientProfile
 
 from .serializers import (
     PatientRegistrationSerializer,
-    PatientManagementSerializer
+    PatientManagementSerializer,
+    PincodeLookupRequestSerializer,
+    PincodeLookupResponseSerializer,
 )
 
 from .permissions import (
@@ -24,15 +26,39 @@ from .permissions import (
 
 from .filters import PatientFilter
 from common.pagination import PatientPagination
+from drf_spectacular.utils import extend_schema
+from .services.pincode_service import (
+    InvalidPincode,
+    PincodeNotFound,
+    PincodeServiceUnavailable,
+    lookup_pincode,
+)
+from common.clinical_dev import (
+    ClinicalDevModeMixin,
+    get_local_development_receptionist,
+)
 
 
-# Check whether temporary local testing is enabled
-def is_patient_test_mode():
+class PatientDevModeMixin(ClinicalDevModeMixin):
+    @property
+    def clinical_dev_mode(self):
+        return (
+            settings.DEBUG
+            and self._local_development_request
+            and (
+                settings.PATIENT_API_TEST_MODE
+                or settings.RECEPTIONIST_API_TEST_MODE
+            )
+        )
 
-    return (
-        settings.DEBUG
-        and getattr(settings, "PATIENT_API_TEST_MODE", False)
-    )
+    @property
+    def clinical_dev_requires_user(self):
+        return settings.RECEPTIONIST_API_TEST_MODE
+
+    def get_development_user(self, request):
+        if settings.RECEPTIONIST_API_TEST_MODE:
+            return get_local_development_receptionist(request)
+        return super().get_development_user(request)
 
 
 # Task 1: Public patient self-registration
@@ -64,14 +90,9 @@ class PatientRegisterAPIView(APIView):
 
 
 # Task 1 and Task 2: List and register patients
-class PatientCreateAPIView(generics.ListCreateAPIView):
+class PatientCreateAPIView(PatientDevModeMixin, generics.ListCreateAPIView):
 
     # Retrieve patients with related User and Role
-    queryset = PatientProfile.objects.select_related(
-        "user",
-        "user__role"
-    ).all().order_by("id")
-
     # Shared pagination
     pagination_class = PatientPagination
 
@@ -101,20 +122,25 @@ class PatientCreateAPIView(generics.ListCreateAPIView):
 
     ordering = ["id"]
 
-    # Temporary local testing without authentication
-    def get_authenticators(self):
+    def get_queryset(self):
+        queryset = PatientProfile.objects.select_related(
+            "user",
+            "user__role",
+        ).all().order_by("id")
+        user = self.request.user
+        if self.clinical_dev_mode or user.is_superuser:
+            return queryset
 
-        if is_patient_test_mode():
-
-            return []
-
-        return super().get_authenticators()
+        patient = getattr(user, "patient_profile", None)
+        if patient is not None:
+            return queryset.filter(pk=patient.pk)
+        return queryset
 
     # Select permission according to request method
     def get_permissions(self):
 
         # Temporary local development testing
-        if is_patient_test_mode():
+        if self.clinical_dev_mode and not settings.RECEPTIONIST_API_TEST_MODE:
 
             return [AllowAny()]
 
@@ -163,34 +189,33 @@ class PatientCreateAPIView(generics.ListCreateAPIView):
 
 # Task 2: Retrieve and update patient
 class PatientDetailAPIView(
+    PatientDevModeMixin,
     generics.RetrieveUpdateAPIView
 ):
-
-    # Retrieve patient with related User and Role
-    queryset = PatientProfile.objects.select_related(
-        "user",
-        "user__role"
-    ).all()
 
     serializer_class = PatientManagementSerializer
 
     # Disable list filters for individual patient
     filter_backends = []
 
-    # Temporary local testing without authentication
-    def get_authenticators(self):
-
-        if is_patient_test_mode():
-
-            return []
-
-        return super().get_authenticators()
+    def get_queryset(self):
+        queryset = PatientProfile.objects.select_related(
+            "user",
+            "user__role",
+        ).all()
+        user = self.request.user
+        if self.clinical_dev_mode or user.is_superuser:
+            return queryset
+        patient = getattr(user, "patient_profile", None)
+        if patient is not None:
+            return queryset.filter(pk=patient.pk)
+        return queryset
 
     # Select permission according to request method
     def get_permissions(self):
 
         # Temporary local development testing
-        if is_patient_test_mode():
+        if self.clinical_dev_mode and not settings.RECEPTIONIST_API_TEST_MODE:
 
             return [AllowAny()]
 
@@ -235,4 +260,49 @@ class PatientDetailAPIView(
                 "patient": serializer.data
             },
             status=status.HTTP_200_OK
+        )
+
+
+class PincodeLookupAPIView(PatientDevModeMixin, APIView):
+
+    serializer_class = PincodeLookupRequestSerializer
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        responses={200: PincodeLookupResponseSerializer},
+        description=(
+            "Look up Indian post office locations by six-digit pincode."
+        ),
+    )
+    def get(self, request, pincode):
+        request_serializer = PincodeLookupRequestSerializer(
+            data={"pincode": pincode}
+        )
+        request_serializer.is_valid(raise_exception=True)
+
+        try:
+            data = lookup_pincode(request_serializer.validated_data["pincode"])
+        except InvalidPincode as exc:
+            return Response(
+                {"error": str(exc), "details": {}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except PincodeNotFound as exc:
+            return Response(
+                {"error": str(exc), "details": {}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except PincodeServiceUnavailable as exc:
+            return Response(
+                {"error": str(exc), "details": {}},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        return Response(
+            {
+                "message": "Location retrieved successfully.",
+                "data": data,
+            },
+            status=status.HTTP_200_OK,
         )
