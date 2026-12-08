@@ -84,6 +84,11 @@ class Permission(models.Model):
         return f"{self.module}.{self.action}"
 class User(AbstractBaseUser, PermissionsMixin):
 
+    class RegistrationStatus(models.TextChoices):
+        PENDING = "pending", "Pending approval"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
     email = models.EmailField(
         unique=True
     )
@@ -112,6 +117,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
 
     is_staff = models.BooleanField(default=False)
+
+    registration_status = models.CharField(
+        max_length=10,
+        choices=RegistrationStatus.choices,
+        default=RegistrationStatus.APPROVED,
+    )
 
     date_joined = models.DateTimeField(auto_now_add=True)
 

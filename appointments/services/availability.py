@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 
 from django.utils import timezone
 
+from accounts.permissions import is_approved_active_user
 from appointments.models import Appointment
 from doctors.models import Doctor, DoctorSchedule
 
@@ -51,7 +52,9 @@ def get_slot_availability(
 
     if (
         not doctor.is_available
-        or not doctor.user.is_active
+        or not is_approved_active_user(doctor.user)
+        or not doctor.user.role
+        or not doctor.user.role.is_active
         or doctor.leaves.filter(leave_date=date).exists()
     ):
         return SlotAvailability(

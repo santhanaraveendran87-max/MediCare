@@ -6,9 +6,9 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
     TokenRefreshView,
 )
+from accounts.auth_views import LoginView
 
 
 urlpatterns = [
@@ -24,6 +24,9 @@ urlpatterns = [
         SpectacularRedocView.as_view(url_name="schema"),
         name="redoc",
     ),
+    path("api/auth/", include("accounts.auth_urls")),
+    path("api/admin/", include("accounts.admin_urls")),
+    path("api/departments/", include("departments.urls")),
     path("api/", include("accounts.receptionist_urls")),
     path("api/accounts/", include("accounts.urls")),
     path("api/", include("patients.urls")),
@@ -33,6 +36,6 @@ urlpatterns = [
     path("api/", include("laboratory.urls")),
     path("api/", include("prescriptions.urls")),
     path("api/", include("pharmacy.urls")),
-    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/", LoginView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
 ]

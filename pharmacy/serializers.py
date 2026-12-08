@@ -136,6 +136,11 @@ class StockTransactionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class StockAdjustmentResponseSerializer(serializers.Serializer):
+    medicine = MedicineSerializer()
+    transaction = StockTransactionSerializer()
+
+
 class PrescriptionItemSerializer(serializers.ModelSerializer):
     medicine_name = serializers.CharField(source="medicine.name", read_only=True)
     available_stock = serializers.IntegerField(source="medicine.stock_quantity", read_only=True)
@@ -178,6 +183,29 @@ class PrescriptionDispenseInputSerializer(serializers.Serializer):
 
     def validate_notes(self, value):
         return value.strip()
+
+
+class LowStockWarningSerializer(serializers.Serializer):
+    medicine_id = serializers.IntegerField()
+    medicine_name = serializers.CharField()
+    remaining_stock = serializers.IntegerField()
+    low_stock_threshold = serializers.IntegerField()
+
+
+class PharmacyAlertCountsSerializer(serializers.Serializer):
+    low_stock_count = serializers.IntegerField()
+    out_of_stock_count = serializers.IntegerField()
+    expiring_soon_count = serializers.IntegerField()
+    expired_count = serializers.IntegerField()
+    pending_prescriptions_count = serializers.IntegerField()
+
+
+class PharmacyAlertsSummarySerializer(serializers.Serializer):
+    window_days = serializers.IntegerField()
+    summary = PharmacyAlertCountsSerializer()
+    low_stock_medicines = MedicineSerializer(many=True)
+    expiring_medicines = MedicineSerializer(many=True)
+    expired_medicines = MedicineSerializer(many=True)
 
 
 class PrescriptionSerializer(serializers.ModelSerializer):
@@ -331,3 +359,9 @@ class PrescriptionSerializer(serializers.ModelSerializer):
                     ]
                 )
         return instance
+
+
+class PrescriptionDispenseResponseSerializer(serializers.Serializer):
+    message = serializers.CharField()
+    prescription = PrescriptionSerializer()
+    low_stock_warnings = LowStockWarningSerializer(many=True)

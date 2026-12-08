@@ -4,6 +4,7 @@ from django.db.models import F, ProtectedError
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -15,9 +16,12 @@ from accounts.permissions import IsPharmacistOrAdmin
 from .models import Medicine, Prescription, StockTransaction
 from .serializers import (
     MedicineSerializer,
+    PharmacyAlertsSummarySerializer,
     PrescriptionDispenseInputSerializer,
+    PrescriptionDispenseResponseSerializer,
     PrescriptionSerializer,
     StockAdjustmentSerializer,
+    StockAdjustmentResponseSerializer,
     StockTransactionSerializer,
 )
 from .services import adjust_medicine_stock, dispense_prescription
@@ -70,6 +74,10 @@ class MedicineDetailView(generics.RetrieveUpdateDestroyAPIView):
 class MedicineStockManageView(APIView):
     permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
 
+    @extend_schema(
+        request=StockAdjustmentSerializer,
+        responses=StockAdjustmentResponseSerializer,
+    )
     def post(self, request, pk):
         medicine = get_object_or_404(Medicine, pk=pk)
         input_serializer = StockAdjustmentSerializer(data=request.data)
@@ -148,6 +156,7 @@ class ExpiredMedicineView(generics.ListAPIView):
 class PharmacyAlertsSummaryView(APIView):
     permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
 
+    @extend_schema(responses=PharmacyAlertsSummarySerializer)
     def get(self, request):
         days = _parse_non_negative_int(request.query_params.get("days"), 30, "days")
         today = timezone.localdate()
@@ -220,6 +229,10 @@ class PrescriptionDetailView(generics.RetrieveUpdateDestroyAPIView):
 class PrescriptionDispenseView(APIView):
     permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
 
+    @extend_schema(
+        request=PrescriptionDispenseInputSerializer,
+        responses=PrescriptionDispenseResponseSerializer,
+    )
     def post(self, request, pk):
         prescription = get_object_or_404(Prescription, pk=pk)
         input_serializer = PrescriptionDispenseInputSerializer(data=request.data)

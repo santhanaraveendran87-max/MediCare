@@ -30,6 +30,7 @@ class DoctorFilter(django_filters.FilterSet):
             "specialization",
             "is_available",
             "experience_years",
+            "department",
         ]
 
     def filter_available_on(self, queryset, name, value):

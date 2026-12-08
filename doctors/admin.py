@@ -1,7 +1,4 @@
 from django.contrib import admin
-from .models import Doctor
-from .models import Doctor, DoctorSchedule
-
 from .models import Doctor, DoctorSchedule, DoctorLeave
 
 @admin.register(Doctor)
@@ -10,6 +7,7 @@ class DoctorAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "user",
+        "department",
         "specialization",
         "qualification",
         "experience_years",
@@ -25,6 +23,7 @@ class DoctorAdmin(admin.ModelAdmin):
     )
 
     list_filter = (
+        "department",
         "specialization",
         "is_available"
     )

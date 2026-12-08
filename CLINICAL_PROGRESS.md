@@ -1,80 +1,61 @@
-# Clinical Development Progress
+# MediCare Integration Status
 
-## Completed
-- Restored baseline dependencies missing from the active Python environment.
-- Baseline: 58 tests passed for doctors, consultations, prescriptions, and laboratory.
-- Added automated nested prescription input validation tests.
-- Added reusable laboratory PDF report validator and PDF validation tests.
-- Added independent laboratory order status workflow and transition tests.
-- Integrated `PatientProfile`, its migration, patient permissions, and shared account role permissions from approved remote sources.
-- Integrated `HasRolePermission` into doctor, drug lookup, and laboratory APIs.
-- Added reusable doctor availability and leave/schedule slot services.
-- Added duplicate doctor profile and partial leave-update protections.
-- Updated prescription and laboratory test fixtures to use real dynamic role permissions.
-- Added Swagger UI, ReDoc, and OpenAPI schema routes.
-- Added a clinical Postman collection.
-- Fixed laboratory test name updates so an instance does not conflict with itself.
-- Added scoped doctor profile, schedule, and leave querysets for object-level ownership.
-- Added cross-doctor profile, schedule, leave, and availability security tests.
-- Added dedicated openFDA 400 bad-request handling and missing-field response tests.
-- Added GET `/api/dashboard/doctor/` with own-doctor ownership.
-- Dashboard reports Appointment and Review statistics unavailable when shared models are placeholders, without fabricating zero values.
-- Updated the clinical Postman collection with the doctor dashboard request.
+## Implemented
 
-## Remaining
-- Consultation model/APIs: blocked by missing Appointment model and status contract.
-- Prescription models/APIs: blocked by missing Consultation and Medicine implementations.
-- LabOrder models/APIs/report/notification integration: blocked by missing Consultation, technician assignment contract, and Notification implementation.
-- Patient medical history: blocked by missing Appointment implementation.
-- Doctor dashboard: blocked by missing Appointment and Review implementations.
-- Department integration: blocked by missing Department model.
+- Django REST Framework project configuration, PostgreSQL environment settings,
+  JWT authentication, Swagger UI, ReDoc, and OpenAPI schema.
+- Custom email-based user model, patient self-registration with atomic patient
+  profile creation, role and permission models, admin staff APIs, and current
+  user profile/password endpoints.
+- Role-specific login endpoints for Patient, Doctor, Receptionist,
+  Lab Technician, Pharmacist, and Admin. Non-admin staff can self-register,
+  but remain inactive until an Admin approves or rejects the application.
+  Admin accounts remain restricted to an existing Admin or deployment
+  bootstrap account.
+- Database-backed role permission assignment, admin-only department CRUD,
+  department assignment on doctor profiles, audit logging, and an admin
+  dashboard.
+- Patient, doctor, appointment, review, laboratory-test catalogue, OpenFDA
+  drug lookup, pharmacy inventory, stock transactions, expiry alerts, and
+  prescription dispensing APIs.
+- Request throttling: 5 login attempts/minute, 100 anonymous requests/hour,
+  and 1,000 authenticated requests/hour.
+- Paid-invoice revenue reporting for the selected dashboard month. Invoice
+  records are currently managed through Django Admin; no payment processor is
+  integrated.
 
-## Blocked
-- Shared Appointment, Department, Pharmacy Medicine, Review, and notification implementations remain placeholders or unavailable.
-- The actual Appointment model/status contract is unavailable.
-- The actual Department model is unavailable.
-- The actual Pharmacy Medicine model is unavailable.
-- The actual Review model is unavailable.
-- The actual Notification service is unavailable.
-- No safe local or remote implementations were found for these dependencies.
+## Remaining product work
 
-## Do Not Implement
-- Duplicate Appointment, Patient, Department, Medicine, Review, or Notification models.
-- Teammate-owned booking, inventory, review, or notification behavior.
-- JWT, Docker, deployment, CI/CD, frontend, or project-wide configuration.
+- Consultation records and clinical notes linked to appointments.
+- Clinical prescription creation linked to consultations, patients, and
+  doctors, integrated with pharmacy dispensing records.
+- Lab orders, technician assignment, results, and report delivery.
+- Notification service and delivery integrations.
+- Full invoice/payment APIs and payment processing if required.
+- Production deployment, shared cache for distributed throttling, and
+  operational monitoring.
 
-## Files Modified
-- prescriptions/tests.py
-- laboratory/validators.py
-- laboratory/tests.py
-- accounts/permissions.py
-- patients/models.py
-- patients/permissions.py
-- patients/migrations/0001_initial.py
-- CLINICAL_PROGRESS.md
+## Security and behavior
 
-## Architectural Decisions
-- Laboratory workflow is Pending -> In Progress -> Completed; completed orders cannot reopen.
-- PDF reports require `.pdf`, signature `%PDF-`, EOF marker, non-empty content, and max 5 MB.
-- Remote integration was limited to approved available PatientProfile and role-permission code.
+- Admin APIs require Django staff status with an active Admin role, or a
+  superuser.
+- Patients cannot access administration endpoints.
+- Login endpoints enforce the requested account role; pending or rejected staff
+  cannot authenticate or access role-protected APIs.
+- Staff accounts receive only their role's access through explicit role
+  permissions; registration cannot select a different role or Admin.
+- Role grants are checked from the database for every request; removing a
+  permission takes effect immediately.
+- Staff and departments are deactivated rather than hard-deleted through
+  their APIs.
+- Password values and patient medical details are not written to audit logs.
+- Staff self-registration assigns a fixed role and remains inactive until
+  admin approval; no public Admin registration or role selection is allowed.
 
-## Latest Test Results
-- Baseline: 58 passed.
-- Phase A targeted prescriptions/laboratory suite: 47 passed.
-- Final combined suite: 79 passed.
-- Post-integration combined suite: 79 passed.
-- Doctor targeted suite: 24 passed.
-- Prescription/laboratory targeted suite: 47 passed.
-- Final combined suite: 83 passed.
-- Doctor targeted suite: 30 passed.
-- Final combined suite: 89 passed.
-- Prescription/laboratory targeted suite: 50 passed.
-- Final combined suite: 92 passed.
-- Latest combined suite: 92 passed.
-- Doctor targeted suite: 32 passed.
-- Final combined suite: 95 passed.
-- Migration check: no changes detected.
-- OpenAPI generation: CLINICAL_OPENAPI.yaml generated successfully.
+## Validation
 
-## Next Task
-- Run prescriptions and laboratory targeted suites, then begin shared integration and consultation work only if dependencies are available.
+- Full Django test suite: 177 tests passed.
+- Django system check: no issues.
+- Migration check: no model changes pending migrations.
+- OpenAPI schema: regenerate with
+  `python manage.py spectacular --file CLINICAL_OPENAPI.yaml` after API changes.

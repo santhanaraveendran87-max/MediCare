@@ -1,5 +1,7 @@
 from rest_framework.permissions import BasePermission
 
+from accounts.permissions import is_approved_active_user
+
 
 # Reusable patient permission checker
 class PatientPermission(BasePermission):
@@ -13,11 +15,7 @@ class PatientPermission(BasePermission):
         user = request.user
 
         # Check authentication
-        if not user.is_authenticated:
-            return False
-
-        # Check active user
-        if not user.is_active:
+        if not is_approved_active_user(user):
             return False
 
         if user.is_superuser:

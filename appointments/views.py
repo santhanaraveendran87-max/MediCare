@@ -125,7 +125,11 @@ class DoctorAvailableSlotsAPIView(AppointmentDevModeMixin, APIView):
         validate_appointment_date(requested_date)
 
         doctor = get_object_or_404(
-            Doctor.objects.select_related("user"),
+            Doctor.objects.filter(
+                user__is_active=True,
+                user__registration_status="approved",
+                user__role__is_active=True,
+            ).select_related("user", "user__role"),
             pk=doctor_id,
         )
         availability = get_slot_availability(doctor, requested_date)

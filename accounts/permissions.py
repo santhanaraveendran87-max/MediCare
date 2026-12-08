@@ -1,8 +1,25 @@
 from rest_framework.permissions import BasePermission
 
+from accounts.models import User
+
+
+def is_approved_active_user(user):
+    return bool(
+        user
+        and user.is_authenticated
+        and user.is_active
+        and getattr(user, "registration_status", None)
+        == User.RegistrationStatus.APPROVED
+    )
+
+
 def _has_active_role(user, *role_names):
     role = getattr(user, "role", None)
-    if role is None or not role.is_active:
+    if (
+        not is_approved_active_user(user)
+        or role is None
+        or not role.is_active
+    ):
         return False
     allowed = {name.casefold() for name in role_names}
     return role.name.casefold() in allowed
@@ -13,7 +30,7 @@ class IsAdminStaff(BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
-        if not user or not user.is_authenticated:
+        if not is_approved_active_user(user):
             return False
 
         if user.is_superuser:
@@ -27,7 +44,7 @@ class IsPharmacist(BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
-        if not user or not user.is_authenticated:
+        if not is_approved_active_user(user):
             return False
 
         if user.is_superuser:
@@ -41,7 +58,7 @@ class IsPharmacistOrAdmin(BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
-        if not user or not user.is_authenticated:
+        if not is_approved_active_user(user):
             return False
 
         if user.is_superuser:
@@ -54,7 +71,7 @@ class HasRolePermission(BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
-        if not user or not user.is_authenticated:
+        if not is_approved_active_user(user):
             return False
 
         if user.is_superuser:

@@ -37,6 +37,7 @@ from common.clinical_dev import (
     ClinicalDevModeMixin,
     get_local_development_receptionist,
 )
+from accounts.services.audit import log_audit_event
 
 
 class PatientDevModeMixin(ClinicalDevModeMixin):
@@ -78,7 +79,14 @@ class PatientRegisterAPIView(APIView):
 
         serializer.is_valid(raise_exception=True)
 
-        serializer.save()
+        patient = serializer.save()
+        log_audit_event(
+            actor=patient.user,
+            action="patient_registered",
+            instance=patient,
+            request=request,
+            description="Patient self-registration completed.",
+        )
 
         return Response(
             {

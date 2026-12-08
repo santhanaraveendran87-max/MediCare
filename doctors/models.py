@@ -14,6 +14,14 @@ class Doctor(models.Model):
         related_name="doctor_profile"
     )
 
+    department = models.ForeignKey(
+        "departments.Department",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="doctors",
+    )
+
     specialization = models.CharField(
         max_length=150
     )

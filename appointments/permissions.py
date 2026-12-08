@@ -1,8 +1,10 @@
 from rest_framework.permissions import BasePermission
 
+from accounts.permissions import is_approved_active_user
+
 
 def is_active_user(user):
-    if not user or not user.is_authenticated or not user.is_active:
+    if not is_approved_active_user(user):
         return False
     if user.is_superuser:
         return True

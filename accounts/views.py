@@ -7,7 +7,7 @@ from common.clinical_dev import is_local_development_request
 
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 
 from .models import User
 from .permissions import IsAdminStaff, IsPharmacist, IsPharmacistOrAdmin
@@ -64,8 +64,7 @@ class ReceptionistAccountDetailAPIView(
 
 class PharmacistRegistrationView(generics.CreateAPIView):
     serializer_class = PharmacistRegistrationSerializer
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminStaff]
 
 
 class PharmacistListCreateView(generics.ListCreateAPIView):

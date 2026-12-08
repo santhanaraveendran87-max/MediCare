@@ -385,11 +385,13 @@ class AppointmentAPITestModeTests(APITestCase):
             state="Tamil Nadu",
             emergency_contact="9876543211",
         )
+        doctor_role = Role.objects.create(name="Local test doctor")
         doctor_user = User.objects.create_user(
             email="local-test-doctor@example.com",
             password="Secure-Local-Doctor-Pass!2026",
             first_name="Local",
             last_name="Doctor",
+            role=doctor_role,
         )
         self.doctor = Doctor.objects.create(
             user=doctor_user,

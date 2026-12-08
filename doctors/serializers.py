@@ -9,6 +9,8 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 
 from accounts.models import Role
+from accounts.permissions import is_approved_active_user
+from departments.models import Department
 
 from .models import Doctor, DoctorSchedule, DoctorLeave
 
@@ -130,6 +132,16 @@ class DoctorSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    department = serializers.PrimaryKeyRelatedField(
+        queryset=Department.objects.filter(is_active=True),
+        allow_null=True,
+        required=False,
+    )
+    department_name = serializers.CharField(
+        source="department.name",
+        read_only=True,
+        allow_null=True,
+    )
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
 
@@ -143,6 +155,8 @@ class DoctorSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "email",
+            "department",
+            "department_name",
             "specialization",
             "qualification",
             "experience_years",
@@ -218,9 +232,9 @@ class DoctorSerializer(serializers.ModelSerializer):
     # Validate user account
     def validate_user(self, value):
 
-        if not value.is_active:
+        if not is_approved_active_user(value):
             raise serializers.ValidationError(
-                "The user account is inactive."
+                "The user account must be active and approved."
             )
 
         if not value.role or not value.role.is_active or (

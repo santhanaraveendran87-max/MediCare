@@ -5,6 +5,7 @@ from django.apps import apps
 from django.db.models import Avg
 from django.core.exceptions import FieldError
 
+from accounts.permissions import is_approved_active_user
 from .models import DoctorLeave
 from reviews.models import DoctorReview
 
@@ -26,7 +27,11 @@ def get_doctor_schedule_for_date(doctor, date):
 def is_doctor_available(doctor, date, time=None):
     if not doctor.is_available:
         return False
-    if not doctor.user.is_active:
+    if (
+        not is_approved_active_user(doctor.user)
+        or not doctor.user.role
+        or not doctor.user.role.is_active
+    ):
         return False
     if is_doctor_on_leave(doctor, date):
         return False

@@ -3,6 +3,7 @@ from django.db.models import Max
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
+from accounts.permissions import is_approved_active_user
 from appointments.models import Appointment
 from doctors.models import Doctor
 from patients.models import PatientProfile
@@ -60,14 +61,19 @@ def create_appointment(
                 "user__role",
             ).get(pk=patient_id)
 
-            if not locked_patient.user.is_active or not (
+            if not is_approved_active_user(locked_patient.user) or not (
                 locked_patient.user.role
                 and locked_patient.user.role.is_active
             ):
                 raise ValidationError({
                     "patient": "The patient account is inactive."
                 })
-            if not locked_doctor.is_available or not locked_doctor.user.is_active:
+            if (
+                not locked_doctor.is_available
+                or not is_approved_active_user(locked_doctor.user)
+                or not locked_doctor.user.role
+                or not locked_doctor.user.role.is_active
+            ):
                 raise ValidationError({
                     "doctor": "The doctor is not currently available."
                 })

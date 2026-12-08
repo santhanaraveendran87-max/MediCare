@@ -114,7 +114,11 @@ class DoctorListCreateAPIView(
     generics.ListCreateAPIView
 ):
 
-    queryset = Doctor.objects.select_related("user").annotate(
+    queryset = Doctor.objects.filter(
+        user__is_active=True,
+        user__registration_status="approved",
+        user__role__is_active=True,
+    ).select_related("user", "department").annotate(
         average_rating=Avg("appointments__review__rating"),
         review_count=Count("appointments__review", distinct=True),
     )
@@ -175,7 +179,11 @@ class DoctorDetailAPIView(
     generics.RetrieveUpdateAPIView
 ):
 
-    queryset = Doctor.objects.select_related("user").annotate(
+    queryset = Doctor.objects.filter(
+        user__is_active=True,
+        user__registration_status="approved",
+        user__role__is_active=True,
+    ).select_related("user", "department").annotate(
         average_rating=Avg("appointments__review__rating"),
         review_count=Count("appointments__review", distinct=True),
     )
