@@ -1,7 +1,7 @@
 from rest_framework.permissions import BasePermission
 
 class IsAdminStaff(BasePermission):
-    message = "Only admin staff can manage staff accounts."
+    message = "Only admin staff can manage llllllstaff accounts."
 
     def has_permission(self, request, view):
         user = request.user

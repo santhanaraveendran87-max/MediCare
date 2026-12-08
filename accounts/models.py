@@ -136,7 +136,7 @@ class AuditLog(models.Model):
         null=True,
         blank=True,
         related_name="audit_logs"
-    )
+    )  
 
     action = models.CharField(max_length=100)
 
