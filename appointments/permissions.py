@@ -64,7 +64,11 @@ class CanCreateAppointment(BasePermission):
         if not is_active_user(user):
             return False
 
-        patient_id = request.data.get("patient")
+        patient_id = (
+            request.data.get("patient")
+            if hasattr(request.data, "get")
+            else None
+        )
         own_patient = getattr(user, "patient_profile", None)
         if own_patient and (
             patient_id is None or str(patient_id) == str(own_patient.pk)

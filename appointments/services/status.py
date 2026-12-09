@@ -2,6 +2,8 @@ from django.db import transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from appointments.models import Appointment
+from notifications.models import Notification
+from notifications.services import notify_receptionists
 from appointments.permissions import (
     has_role_permission,
     is_active_user,
@@ -106,6 +108,21 @@ def transition_appointment(*, appointment_id, new_status, actor):
             appointment.status = new_status
             appointment.save(update_fields=["status"])
             log_appointment_action(actor, "status_changed", appointment)
+            if new_status == Appointment.Status.CHECKED_IN:
+                patient_name = (
+                    f"{appointment.patient.user.first_name} "
+                    f"{appointment.patient.user.last_name}".strip()
+                )
+                notify_receptionists(
+                    title=f"Patient checked in (Token #{appointment.token_number})",
+                    message=(
+                        f"{patient_name} checked in for appointment with "
+                        f"Dr. {appointment.doctor.user.first_name} "
+                        f"{appointment.doctor.user.last_name}."
+                    ).strip(),
+                    notification_type=Notification.Type.APPOINTMENT_CHECKED_IN,
+                    related_appointment=appointment,
+                )
             return appointment
     except Appointment.DoesNotExist as exc:
         raise NotFound("Appointment not found.") from exc

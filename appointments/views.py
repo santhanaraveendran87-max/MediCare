@@ -347,8 +347,8 @@ class ReceptionistDashboardAPIView(AppointmentDevModeMixin, APIView):
     @extend_schema(
         responses={200: ReceptionistDashboardSerializer},
         description=(
-            "Return today's appointment statistics and doctor queues. Billing "
-            "is explicitly marked unavailable until an Invoice model exists."
+            "Return today's appointment statistics, doctor queues, and "
+            "pending/unpaid invoice summary."
         ),
     )
     def get(self, request):

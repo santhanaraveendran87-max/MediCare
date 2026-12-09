@@ -6,6 +6,8 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from accounts.permissions import is_approved_active_user
 from appointments.models import Appointment
 from doctors.models import Doctor
+from notifications.models import Notification
+from notifications.services import notify_receptionists
 from patients.models import PatientProfile
 
 from .audit import log_appointment_action
@@ -143,6 +145,18 @@ def reschedule_appointment(*, appointment_id, date, start_time, actor):
                 ]
             )
             log_appointment_action(actor, "rescheduled", current)
+            patient_name = (
+                f"{patient.user.first_name} {patient.user.last_name}".strip()
+            )
+            notify_receptionists(
+                title=f"Appointment #{current.token_number} rescheduled",
+                message=(
+                    f"Appointment for {patient_name} moved to {current.date} "
+                    f"at {current.start_time}."
+                ),
+                notification_type=Notification.Type.APPOINTMENT_RESCHEDULED,
+                related_appointment=current,
+            )
             return current
     except Appointment.DoesNotExist as exc:
         raise NotFound("Appointment not found.") from exc
