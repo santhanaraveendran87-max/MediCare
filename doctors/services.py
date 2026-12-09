@@ -27,6 +27,8 @@ def get_doctor_schedule_for_date(doctor, date):
 def is_doctor_available(doctor, date, time=None):
     if not doctor.is_available:
         return False
+    if doctor.department_id is None or not doctor.department.is_active:
+        return False
     if (
         not is_approved_active_user(doctor.user)
         or not doctor.user.role
@@ -80,6 +82,12 @@ def get_doctor_dashboard(doctor):
         "today_appointment_count": None,
         "weekly_completed_appointment_count": None,
         "average_rating": None,
+        "upcoming_appointments": [],
+        "pending_consultations": 0,
+        "pending_prescriptions": 0,
+        "pending_laboratory_orders": 0,
+        "completed_laboratory_reports": 0,
+        "follow_ups": [],
         "statistics_status": {
             "today_appointments": "unavailable",
             "weekly_completed_appointments": "unavailable",
@@ -203,5 +211,71 @@ def get_doctor_dashboard(doctor):
     if average is not None:
         result["average_rating"] = round(float(average), 2)
         result["statistics_status"]["average_rating"] = "available"
+
+    try:
+        from appointments.models import Appointment
+        from consultations.models import Consultation
+        from laboratory.models import LabOrder
+        from prescriptions.models import ClinicalPrescription
+
+        upcoming = Appointment.objects.filter(
+            doctor=doctor,
+            date__gt=today,
+        ).exclude(status__in=[Appointment.Status.CANCELLED, Appointment.Status.NO_SHOW]).select_related(
+            "patient__user"
+        )[:10]
+        result["upcoming_appointments"] = [
+            {
+                "appointment_id": item.pk,
+                "date": item.date,
+                "start_time": item.start_time,
+                "patient_id": item.patient_id,
+                "patient_name": (
+                    " ".join(part for part in (
+                        item.patient.user.first_name,
+                        item.patient.user.last_name,
+                    ) if part).strip() or item.patient.user.email
+                ),
+                "status": item.status,
+            }
+            for item in upcoming
+        ]
+        result["pending_consultations"] = Appointment.objects.filter(
+            doctor=doctor,
+            status__in=[Appointment.Status.CHECKED_IN, Appointment.Status.IN_CONSULTATION],
+        ).count()
+        result["pending_prescriptions"] = ClinicalPrescription.objects.filter(
+            prescription__doctor=doctor.user,
+            prescription__status="pending",
+        ).count()
+        result["pending_laboratory_orders"] = LabOrder.objects.filter(
+            consultation__appointment__doctor=doctor,
+            status__in=[LabOrder.Status.PENDING, LabOrder.Status.IN_PROGRESS],
+        ).count()
+        result["completed_laboratory_reports"] = LabOrder.objects.filter(
+            consultation__appointment__doctor=doctor,
+            status=LabOrder.Status.COMPLETED,
+            report__isnull=False,
+        ).count()
+        follow_ups = Consultation.objects.filter(
+            appointment__doctor=doctor,
+            follow_up_date__gte=today,
+        ).select_related("appointment__patient__user").order_by("follow_up_date")[:10]
+        result["follow_ups"] = [
+            {
+                "consultation_id": item.pk,
+                "date": item.follow_up_date,
+                "patient_id": item.appointment.patient_id,
+                "patient_name": (
+                    " ".join(part for part in (
+                        item.appointment.patient.user.first_name,
+                        item.appointment.patient.user.last_name,
+                    ) if part).strip() or item.appointment.patient.user.email
+                ),
+            }
+            for item in follow_ups
+        ]
+    except (AttributeError, FieldError, TypeError):
+        pass
 
     return result

@@ -11,6 +11,7 @@ from drf_spectacular.utils import extend_schema_field
 from accounts.models import Role
 from accounts.permissions import is_approved_active_user
 from departments.models import Department
+from appointments.models import Appointment
 
 from .models import Doctor, DoctorSchedule, DoctorLeave
 
@@ -111,6 +112,12 @@ class DoctorDashboardSerializer(serializers.Serializer):
     today_appointment_count = serializers.IntegerField(allow_null=True)
     weekly_completed_appointment_count = serializers.IntegerField(allow_null=True)
     average_rating = serializers.FloatField(allow_null=True)
+    upcoming_appointments = serializers.ListField(child=serializers.DictField(), default=list)
+    pending_consultations = serializers.IntegerField(default=0)
+    pending_prescriptions = serializers.IntegerField(default=0)
+    pending_laboratory_orders = serializers.IntegerField(default=0)
+    completed_laboratory_reports = serializers.IntegerField(default=0)
+    follow_ups = serializers.ListField(child=serializers.DictField(), default=list)
     statistics_status = serializers.DictField()
 
 
@@ -404,6 +411,28 @@ class DoctorScheduleSerializer(serializers.ModelSerializer):
                 "A schedule already exists for this doctor and day."
             })
 
+        if instance:
+            active = attrs.get("is_active", instance.is_active)
+            future_appointments = Appointment.objects.filter(
+                doctor=doctor,
+                date__gte=timezone.localdate(),
+            ).exclude(
+                status__in=[Appointment.Status.CANCELLED, Appointment.Status.NO_SHOW],
+            )
+            conflicts = [
+                appointment for appointment in future_appointments
+                if appointment.date.weekday() == day
+                and (
+                    not active
+                    or appointment.start_time < start_time
+                    or appointment.end_time > end_time
+                )
+            ]
+            if conflicts:
+                raise serializers.ValidationError({
+                    "schedule": "Existing future appointments conflict with this schedule change."
+                })
+
         return attrs
 
 
@@ -477,6 +506,16 @@ class DoctorLeaveSerializer(serializers.ModelSerializer):
 
         if doctor is None or leave_date is None:
             return attrs
+
+        if Appointment.objects.filter(
+            doctor=doctor,
+            date=leave_date,
+        ).exclude(
+            status__in=[Appointment.Status.CANCELLED, Appointment.Status.NO_SHOW],
+        ).exists():
+            raise serializers.ValidationError({
+                "leave_date": "Existing active appointments conflict with this leave date.",
+            })
 
         if DoctorLeave.objects.filter(
             doctor=doctor,

@@ -2,11 +2,13 @@ from rest_framework import generics, filters
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.conf import settings
 from django.db.models import Avg, Count
+from django.utils import timezone
 
 from common.clinical_dev import (
     ClinicalDevModeMixin,
@@ -317,6 +319,14 @@ class DoctorScheduleDetailAPIView(
             return queryset
         doctor = _own_doctor(user)
         return queryset.filter(doctor=doctor) if doctor else queryset.none()
+
+    def perform_destroy(self, instance):
+        if instance.doctor.appointments.filter(
+            date__gte=timezone.localdate(),
+            status__in=["Booked", "Checked-in", "In consultation"],
+        ).exists():
+            raise ValidationError("Existing future appointments conflict with schedule deletion.")
+        instance.delete()
 
 
 # List and create doctor leave records

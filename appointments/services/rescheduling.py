@@ -68,6 +68,10 @@ def reschedule_appointment(*, appointment_id, date, start_time, actor):
                 raise ValidationError({
                     "doctor": "The doctor is not currently available."
                 })
+            if doctor.department_id is None or not doctor.department.is_active:
+                raise ValidationError({
+                    "doctor": "The doctor must belong to an active department."
+                })
 
             availability = get_slot_availability(
                 doctor,

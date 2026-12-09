@@ -52,6 +52,8 @@ def get_slot_availability(
 
     if (
         not doctor.is_available
+        or doctor.department_id is None
+        or not doctor.department.is_active
         or not is_approved_active_user(doctor.user)
         or not doctor.user.role
         or not doctor.user.role.is_active

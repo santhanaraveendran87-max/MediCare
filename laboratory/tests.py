@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 from accounts.models import Permission, Role
@@ -6,7 +7,12 @@ from accounts.models import Permission, Role
 from rest_framework.test import APITestCase
 from rest_framework import status
 
-from .models import LabTest
+from .models import LabOrder, LabTest
+from consultations.models import Consultation
+from appointments.models import Appointment
+from doctors.models import Doctor
+from patients.models import PatientProfile
+from accounts.models import Permission, Role
 from .validators import (
     MAX_LAB_REPORT_SIZE,
     LabOrderStatus,
@@ -398,3 +404,207 @@ class LabOrderStatusTransitionTests(SimpleTestCase):
     def test_invalid_status_rejected(self):
         with self.assertRaises(serializers.ValidationError):
             validate_lab_order_status_transition("Pending", "Cancelled")
+
+
+@override_settings(MEDIA_ROOT="C:/Users/lenovo loq/Downloads/combi1/.test-media")
+class LabOrderAPITests(APITestCase):
+    def setUp(self):
+        self.doctor_role = Role.objects.create(name="Order Doctor")
+        self.lab_role = Role.objects.create(name="Order Lab Technician")
+        self.patient_role = Role.objects.create(name="Order Patient")
+        self.grant(self.doctor_role, "order_create")
+        self.grant(self.doctor_role, "order_view")
+        self.grant(self.doctor_role, "report_download")
+        self.grant(self.lab_role, "order_view_all")
+        self.grant(self.lab_role, "order_update_status")
+        self.grant(self.lab_role, "report_upload")
+        self.grant(self.lab_role, "report_download")
+        self.grant(self.patient_role, "order_view")
+        self.grant(self.patient_role, "report_download")
+
+        self.doctor_user = User.objects.create_user(
+            email="order-doctor@example.test",
+            password="Doctor-Order-Password-2026!",
+            first_name="Order",
+            last_name="Doctor",
+            role=self.doctor_role,
+        )
+        self.lab_user = User.objects.create_user(
+            email="order-lab@example.test",
+            password="Lab-Order-Password-2026!",
+            first_name="Order",
+            last_name="Technician",
+            role=self.lab_role,
+        )
+        self.patient_user = User.objects.create_user(
+            email="order-patient@example.test",
+            password="Patient-Order-Password-2026!",
+            first_name="Order",
+            last_name="Patient",
+            role=self.patient_role,
+        )
+        self.other_patient_user = User.objects.create_user(
+            email="other-order-patient@example.test",
+            password="Patient-Order-Password-2026!",
+            first_name="Other",
+            last_name="Patient",
+            role=self.patient_role,
+        )
+        self.doctor = Doctor.objects.create(
+            user=self.doctor_user,
+            specialization="General Medicine",
+            qualification="MBBS",
+            consultation_fee="500.00",
+        )
+        self.patient = self.patient_profile(self.patient_user)
+        self.other_patient = self.patient_profile(self.other_patient_user)
+        appointment = Appointment.objects.create(
+            patient=self.patient,
+            doctor=self.doctor,
+            date="2026-12-15",
+            start_time="09:00",
+            end_time="09:30",
+            token_number=1,
+            reason="Testing",
+            booked_by=self.doctor_user,
+        )
+        self.consultation = Consultation.objects.create(
+            appointment=appointment,
+            symptoms="Cough",
+            diagnosis="Routine evaluation",
+        )
+        self.first_test = LabTest.objects.create(
+            name="Order CBC",
+            price="100.00",
+            description="Complete blood count",
+        )
+        self.second_test = LabTest.objects.create(
+            name="Order LFT",
+            price="200.00",
+            description="Liver function test",
+        )
+
+    @staticmethod
+    def grant(role, action):
+        permission, _ = Permission.objects.get_or_create(
+            module="laboratory",
+            action=action,
+        )
+        role.permissions.add(permission)
+
+    @staticmethod
+    def patient_profile(user):
+        return PatientProfile.objects.create(
+            user=user,
+            dob="1990-01-01",
+            gender=PatientProfile.Gender.OTHER,
+            address="Test address",
+            pincode="600001",
+            city="Chennai",
+            district="Chennai",
+            state="Tamil Nadu",
+            emergency_contact="9876500000",
+        )
+
+    @staticmethod
+    def pdf(name="report.pdf", content=None):
+        content = content or b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n"
+        return SimpleUploadedFile(name, content, content_type="application/pdf")
+
+    def create_orders(self):
+        self.client.force_authenticate(user=self.doctor_user)
+        return self.client.post(
+            reverse(
+                "consultation-lab-order-create",
+                args=[self.consultation.pk],
+            ),
+            {"laboratory_tests": [self.first_test.pk, self.second_test.pk]},
+            format="json",
+        )
+
+    def test_doctor_can_create_multiple_orders_atomically(self):
+        response = self.create_orders()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(response.data["orders"]), 2)
+        self.assertEqual(LabTest.objects.get(pk=self.first_test.pk).orders.count(), 1)
+
+    def test_invalid_test_or_duplicate_order_is_rejected(self):
+        self.client.force_authenticate(user=self.doctor_user)
+        url = reverse("consultation-lab-order-create", args=[self.consultation.pk])
+        missing = self.client.post(url, {"laboratory_tests": [99999]}, format="json")
+        self.assertEqual(missing.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(LabTest.objects.get(pk=self.first_test.pk).orders.count(), 0)
+        self.assertEqual(self.create_orders().status_code, status.HTTP_201_CREATED)
+        duplicate = self.client.post(url, {"laboratory_tests": [self.first_test.pk]}, format="json")
+        self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.consultation.lab_orders.count(), 2)
+
+    def test_only_consulting_doctor_can_create_orders(self):
+        self.client.force_authenticate(user=self.lab_user)
+        response = self.client.post(
+            reverse("consultation-lab-order-create", args=[self.consultation.pk]),
+            {"laboratory_tests": [self.first_test.pk]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_listing_filtering_and_patient_ownership(self):
+        self.assertEqual(self.create_orders().status_code, status.HTTP_201_CREATED)
+        self.client.force_authenticate(user=self.doctor_user)
+        response = self.client.get(reverse("lab-order-list"), {"laboratory_test": self.first_test.pk})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+
+        self.client.force_authenticate(user=self.other_patient_user)
+        self.assertEqual(self.client.get(reverse("lab-order-list")).data["count"], 0)
+        self.client.force_authenticate(user=self.patient_user)
+        self.assertEqual(self.client.get(reverse("lab-order-list")).data["count"], 2)
+
+    def test_status_workflow_and_report_access(self):
+        self.assertEqual(self.create_orders().status_code, status.HTTP_201_CREATED)
+        order = self.consultation.lab_orders.first()
+        self.client.force_authenticate(user=self.lab_user)
+        status_url = reverse("lab-order-status", args=[order.pk])
+        self.assertEqual(
+            self.client.patch(status_url, {"status": "Completed"}, format="json").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.patch(status_url, {"status": "In Progress"}, format="json").status_code,
+            status.HTTP_200_OK,
+        )
+        report_response = self.client.post(
+            reverse("lab-order-report-upload", args=[order.pk]),
+            {"report": self.pdf()},
+            format="multipart",
+        )
+        self.assertEqual(report_response.status_code, status.HTTP_200_OK)
+        completed = self.client.patch(status_url, {"status": "Completed"}, format="json")
+        self.assertEqual(completed.status_code, status.HTTP_200_OK)
+        self.assertIsNotNone(LabOrder.objects.get(pk=order.pk).completed_at)
+        reopened = self.client.patch(status_url, {"status": "Pending"}, format="json")
+        self.assertEqual(reopened.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.client.force_authenticate(user=self.patient_user)
+        download = self.client.get(reverse("lab-order-report-upload", args=[order.pk]))
+        self.assertEqual(download.status_code, status.HTTP_200_OK)
+        self.assertEqual(download["Content-Type"], "application/pdf")
+        replacement = self.client.post(
+            reverse("lab-order-report-upload", args=[order.pk]),
+            {"report": self.pdf()},
+            format="multipart",
+        )
+        self.assertEqual(replacement.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_report_validation_and_missing_report(self):
+        self.assertEqual(self.create_orders().status_code, status.HTTP_201_CREATED)
+        order = self.consultation.lab_orders.first()
+        self.client.force_authenticate(user=self.lab_user)
+        url = reverse("lab-order-report-upload", args=[order.pk])
+        invalid = self.client.post(url, {"report": self.pdf("report.txt")}, format="multipart")
+        self.assertEqual(invalid.status_code, status.HTTP_400_BAD_REQUEST)
+        oversized = self.pdf(content=b"%PDF-1.7\n" + b"x" * (5 * 1024 * 1024) + b"\n%%EOF")
+        too_large = self.client.post(url, {"report": oversized}, format="multipart")
+        self.assertEqual(too_large.status_code, status.HTTP_400_BAD_REQUEST)
+        missing = self.client.get(reverse("lab-order-report-upload", args=[order.pk]))
+        self.assertEqual(missing.status_code, status.HTTP_404_NOT_FOUND)

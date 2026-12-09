@@ -6,30 +6,10 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from accounts.models import Permission, Role, User
+from accounts.role_permissions import RECEPTIONIST_PERMISSIONS
 from appointments.models import Appointment
 from doctors.models import Doctor, DoctorLeave, DoctorSchedule
 from patients.models import PatientProfile
-
-
-RECEPTIONIST_PERMISSIONS = (
-    ("patients", "create"),
-    ("patients", "view"),
-    ("patients", "update"),
-    ("doctors", "view"),
-    ("doctors", "view_all"),
-    ("doctors", "view_schedules"),
-    ("doctors", "view_all_schedules"),
-    ("doctors", "view_leaves"),
-    ("doctors", "view_all_leaves"),
-    ("appointments", "book_for_patient"),
-    ("appointments", "view"),
-    ("appointments", "reschedule"),
-    ("appointments", "cancel"),
-    ("appointments", "check_in"),
-    ("appointments", "mark_no_show"),
-    ("appointments", "view_queue"),
-    ("appointments", "view_receptionist_dashboard"),
-)
 
 
 class Command(BaseCommand):

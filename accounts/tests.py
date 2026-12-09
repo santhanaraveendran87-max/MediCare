@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -19,6 +20,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import AuditLog, Permission, Role, User
 from .permissions import HasRolePermission
+from .role_permissions import DEFAULT_ROLE_PERMISSIONS
 
 
 class PermissionProbeView(APIView):
@@ -29,6 +31,31 @@ class PermissionProbeView(APIView):
 
     def get(self, request):
         return Response({"ok": True})
+
+
+class SeedRolesPermissionTests(APITestCase):
+
+    def test_seed_roles_assigns_and_repairs_staff_permissions(self):
+        call_command("seed_roles", verbosity=0)
+
+        for role_name, expected_permissions in DEFAULT_ROLE_PERMISSIONS.items():
+            role = Role.objects.get(name=role_name)
+            actual_permissions = set(
+                role.permissions.values_list("module", "action")
+            )
+            self.assertTrue(
+                set(expected_permissions).issubset(actual_permissions),
+                msg=f"Missing permissions for {role_name}",
+            )
+
+        doctor_role = Role.objects.get(name="Doctor")
+        doctor_role.permissions.clear()
+        call_command("seed_roles", verbosity=0)
+        self.assertTrue(
+            set(DEFAULT_ROLE_PERMISSIONS["Doctor"]).issubset(
+                set(doctor_role.permissions.values_list("module", "action"))
+            )
+        )
 
 
 @override_settings(

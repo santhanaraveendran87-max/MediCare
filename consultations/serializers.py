@@ -1,5 +1,8 @@
 from rest_framework import serializers
 from django.utils import timezone
+from rest_framework import serializers
+
+from .models import Consultation
 
 
 # Validate consultation details
@@ -38,3 +41,33 @@ class ConsultationInputSerializer(serializers.Serializer):
             )
 
         return value
+
+
+class ConsultationSerializer(serializers.ModelSerializer):
+    patient = serializers.SerializerMethodField()
+    doctor = serializers.SerializerMethodField()
+    appointment_id = serializers.IntegerField(read_only=True)
+    appointment_status = serializers.CharField(source="appointment.status", read_only=True)
+
+    class Meta:
+        model = Consultation
+        fields = [
+            "id", "appointment_id", "appointment_status", "patient", "doctor",
+            "symptoms", "diagnosis", "notes", "follow_up_date",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = [
+            "id", "appointment_id", "appointment_status", "patient", "doctor",
+            "created_at", "updated_at",
+        ]
+
+    @staticmethod
+    def _user_details(user):
+        name = " ".join(part for part in (user.first_name, user.last_name) if part).strip()
+        return {"id": user.pk, "name": name or user.email, "email": user.email}
+
+    def get_patient(self, obj):
+        return self._user_details(obj.appointment.patient.user)
+
+    def get_doctor(self, obj):
+        return self._user_details(obj.appointment.doctor.user)

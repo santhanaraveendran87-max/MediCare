@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "MediCare+ Member 3 Clinical Workflows",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "appointmentId", "value": "1" },
+    { "key": "consultationId", "value": "1" },
+    { "key": "patientId", "value": "1" },
+    { "key": "prescriptionId", "value": "1" },
+    { "key": "labOrderId", "value": "1" },
+    { "key": "medicineId", "value": "1" },
+    { "key": "labTestId", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Consultation",
+      "item": [
+        {
+          "name": "Start consultation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"symptoms\": \"Fever and headache\",\n  \"diagnosis\": \"Viral infection\",\n  \"notes\": \"Rest and hydrate\",\n  \"follow_up_date\": \"2027-01-01\"\n}" },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/consultation/"
+          }
+        },
+        {
+          "name": "Retrieve consultation",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/consultations/{{consultationId}}/" }
+        },
+        {
+          "name": "Complete consultation",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/consultations/{{consultationId}}/complete/" }
+        }
+      ]
+    },
+    {
+      "name": "Prescription and Pharmacy",
+      "item": [
+        {
+          "name": "Doctor medicine catalogue",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/medicines/catalogue/?search=paracetamol" }
+        },
+        {
+          "name": "Create prescription",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Take after meals\",\n  \"medicines\": [\n    {\n      \"medicine\": {{medicineId}},\n      \"dosage\": \"500mg\",\n      \"frequency\": \"Twice daily\",\n      \"duration_days\": 5,\n      \"quantity\": 10,\n      \"instructions\": \"After breakfast and dinner\"\n    }\n  ]\n}" },
+            "url": "{{baseUrl}}/api/consultations/{{consultationId}}/prescription/"
+          }
+        },
+        {
+          "name": "List prescriptions",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/prescriptions/?status=Pending" }
+        },
+        {
+          "name": "Patient prescription history",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/patients/{{patientId}}/prescriptions/" }
+        },
+        {
+          "name": "Dispense prescription",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Dispensed by pharmacist\"\n}" },
+            "url": "{{baseUrl}}/api/pharmacy/prescriptions/{{prescriptionId}}/dispense/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Laboratory",
+      "item": [
+        {
+          "name": "Create laboratory order",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"laboratory_tests\": [{{labTestId}}],\n  \"priority\": \"Routine\",\n  \"clinical_instructions\": \"Collect fasting sample if required by the test\"\n}" },
+            "url": "{{baseUrl}}/api/consultations/{{consultationId}}/lab-orders/"
+          }
+        },
+        {
+          "name": "List laboratory orders",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/lab-orders/?status=Pending" }
+        },
+        {
+          "name": "Start laboratory order",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"In Progress\"\n}" },
+            "url": "{{baseUrl}}/api/lab-orders/{{labOrderId}}/status/"
+          }
+        },
+        {
+          "name": "Upload laboratory PDF report",
+          "request": {
+            "method": "POST",
+            "body": { "mode": "formdata", "formdata": [{ "key": "report", "type": "file", "src": "" }] },
+            "url": "{{baseUrl}}/api/lab-orders/{{labOrderId}}/report/"
+          }
+        },
+        {
+          "name": "Complete laboratory order",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Completed\"\n}" },
+            "url": "{{baseUrl}}/api/lab-orders/{{labOrderId}}/status/"
+          }
+        },
+        {
+          "name": "Download laboratory PDF report",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/lab-orders/{{labOrderId}}/report/" }
+        }
+      ]
+    },
+    {
+      "name": "Patient history and dashboard",
+      "item": [
+        {
+          "name": "Patient medical history",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/patients/{{patientId}}/medical-history/" }
+        },
+        {
+          "name": "Doctor dashboard",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard/doctor/" }
+        },
+        {
+          "name": "OpenFDA drug lookup",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/drugs/lookup/?name=paracetamol" }
+        }
+      ]
+    },
+    {
+      "name": "Negative and authorization checks",
+      "item": [
+        {
+          "name": "Unauthenticated consultation request",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"symptoms\": \"Test\",\n  \"diagnosis\": \"Test\"\n}" },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/consultation/"
+          }
+        },
+        {
+          "name": "Duplicate prescription medicine",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"medicines\": [\n    {\"medicine\": {{medicineId}}, \"dosage\": \"500mg\", \"frequency\": \"Daily\", \"duration_days\": 3, \"quantity\": 3},\n    {\"medicine\": {{medicineId}}, \"dosage\": \"500mg\", \"frequency\": \"Daily\", \"duration_days\": 3, \"quantity\": 3}\n  ]\n}" },
+            "url": "{{baseUrl}}/api/consultations/{{consultationId}}/prescription/"
+          }
+        },
+        {
+          "name": "Invalid laboratory status transition",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Completed\"\n}" },
+            "url": "{{baseUrl}}/api/lab-orders/{{labOrderId}}/status/"
+          }
+        },
+        {
+          "name": "Cross-patient history access",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/patients/999999/medical-history/" }
+        }
+      ]
+    }
+  ]
+}
