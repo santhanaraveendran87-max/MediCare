@@ -18,9 +18,13 @@ class InvoiceAdmin(AuditAdminMixin, admin.ModelAdmin):
         "patient_name",
         "patient",
         "prescription",
+        "appointment",
         "subtotal",
         "tax_amount",
         "discount_amount",
+        "consultation_fee",
+        "laboratory_charges",
+        "medicine_charges",
         "amount",
         "status",
         "payment_status",
@@ -51,3 +55,4 @@ class PaymentAdmin(AuditAdminMixin, admin.ModelAdmin):
     )
     list_filter = ("payment_method", "paid_at")
     search_fields = ("invoice__invoice_number", "transaction_reference", "notes")
+    readonly_fields = ("paid_at",)

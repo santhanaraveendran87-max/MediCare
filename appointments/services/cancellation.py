@@ -2,6 +2,8 @@ from django.db import IntegrityError, transaction
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from appointments.models import Appointment
+from notifications.models import Notification
+from notifications.services import notify_receptionists
 from .audit import log_appointment_action
 from .common import AppointmentConflict, cancellation_deadline
 from appointments.permissions import has_role_permission, is_active_user
@@ -37,6 +39,19 @@ def cancel_appointment(*, appointment_id, actor):
             appointment.status = Appointment.Status.CANCELLED
             appointment.save(update_fields=["status"])
             log_appointment_action(actor, "cancelled", appointment)
+            patient_name = (
+                f"{appointment.patient.user.first_name} "
+                f"{appointment.patient.user.last_name}".strip()
+            )
+            notify_receptionists(
+                title=f"Appointment #{appointment.token_number} cancelled",
+                message=(
+                    f"Appointment for {patient_name} on {appointment.date} "
+                    f"at {appointment.start_time} was cancelled."
+                ),
+                notification_type=Notification.Type.APPOINTMENT_CANCELLED,
+                related_appointment=appointment,
+            )
             return appointment
     except Appointment.DoesNotExist as exc:
         raise NotFound("Appointment not found.") from exc

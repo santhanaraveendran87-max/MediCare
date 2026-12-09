@@ -1,10 +1,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta
+from unittest.mock import patch
 
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import close_old_connections
+from django.db import ProgrammingError, close_old_connections
 from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -331,9 +332,14 @@ class AppointmentAPITests(APITestCase):
         self.assertEqual(queue.data["queue"][0]["appointment_id"], appointment.pk)
         self.assertEqual(queue.data["summary"]["booked"], 1)
         self.assertEqual(dashboard.status_code, status.HTTP_200_OK)
-        self.assertFalse(dashboard.data["billing"]["available"])
-        self.assertIsNone(
-            dashboard.data["billing"]["unpaid_invoice_count"]
+        self.assertTrue(dashboard.data["billing"]["available"])
+        self.assertEqual(
+            dashboard.data["billing"]["unpaid_invoice_count"],
+            0,
+        )
+        self.assertEqual(
+            dashboard.data["billing"]["outstanding_amount"],
+            "0.00",
         )
 
     def test_no_show_command_is_safe_to_repeat(self):
@@ -680,9 +686,10 @@ class ReceptionistDevelopmentAPITests(APITestCase):
         )
         self.assertEqual(dashboard.status_code, status.HTTP_200_OK)
         self.assertEqual(dashboard.data["appointments"]["total"], 6)
-        self.assertFalse(dashboard.data["billing"]["available"])
-        self.assertIsNone(
-            dashboard.data["billing"]["outstanding_amount"]
+        self.assertTrue(dashboard.data["billing"]["available"])
+        self.assertEqual(
+            dashboard.data["billing"]["outstanding_amount"],
+            "0.00",
         )
 
     def test_receptionist_can_book_but_cannot_manage_clinical_resources(self):
@@ -951,3 +958,240 @@ class AppointmentConcurrencyTests(TransactionTestCase):
 
         self.assertCountEqual(results, ["booked", "conflict"])
         self.assertEqual(Appointment.objects.count(), 1)
+
+
+@override_settings(
+    DEBUG=False,
+    RECEPTIONIST_API_TEST_MODE=False,
+    APPOINTMENT_API_TEST_MODE=False,
+)
+class ReceptionistAppointmentBookingTests(APITestCase):
+
+    def setUp(self):
+        self.receptionist_role = Role.objects.create(
+            name="Receptionist",
+            is_active=True,
+        )
+        add_permissions(
+            self.receptionist_role,
+            ("appointments", "book_for_patient"),
+            ("appointments", "view"),
+        )
+        self.patient_role = Role.objects.create(name="Patient", is_active=True)
+        self.doctor_role = Role.objects.create(name="Doctor", is_active=True)
+
+        self.receptionist = User.objects.create_user(
+            email="jwt-receptionist@example.test",
+            password="Secure-Reception-Pass!2026",
+            first_name="Anjali",
+            last_name="Receptionist",
+            phone="9876505010",
+            role=self.receptionist_role,
+        )
+        self.patient_user = User.objects.create_user(
+            email="jwt-patient@example.test",
+            password="Secure-Patient-Pass!2026",
+            first_name="Anjali",
+            last_name="Patient",
+            phone="9876543210",
+            role=self.patient_role,
+        )
+        self.patient = PatientProfile.objects.create(
+            user=self.patient_user,
+            dob=date(1993, 2, 10),
+            gender=PatientProfile.Gender.FEMALE,
+            address="12 MG Road",
+            pincode="600001",
+            city="Chennai",
+            district="Chennai",
+            state="Tamil Nadu",
+            emergency_contact="9876543211",
+        )
+        self.doctor_user = User.objects.create_user(
+            email="jwt-doctor@example.test",
+            password="Secure-Doctor-Pass!2026",
+            first_name="Arun",
+            last_name="Doctor",
+            role=self.doctor_role,
+        )
+        self.doctor = Doctor.objects.create(
+            user=self.doctor_user,
+            specialization="General Medicine",
+            qualification="MBBS",
+            experience_years=5,
+            consultation_fee="500.00",
+            is_available=True,
+        )
+        self.future_date = timezone.localdate() + timedelta(days=5)
+        DoctorSchedule.objects.create(
+            doctor=self.doctor,
+            day_of_week=self.future_date.weekday(),
+            start_time=time(9, 0),
+            end_time=time(13, 0),
+            slot_duration=30,
+            is_active=True,
+        )
+        login = self.client.post(
+            reverse("auth-login-receptionist"),
+            {
+                "email": self.receptionist.email,
+                "password": "Secure-Reception-Pass!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.access_token = login.data["access"]
+
+    def _auth_headers(self, token=None):
+        return {
+            "HTTP_AUTHORIZATION": f"Bearer {token or self.access_token}",
+        }
+
+    def test_receptionist_jwt_booking_succeeds_and_ignores_notification_db_error(self):
+        with patch(
+            "notifications.services.Notification.objects.bulk_create",
+            side_effect=ProgrammingError('relation "notifications_notification" does not exist'),
+        ):
+            response = self.client.post(
+                reverse("appointment-list-create"),
+                {
+                    "patient": self.patient.pk,
+                    "doctor": self.doctor.pk,
+                    "date": self.future_date.isoformat(),
+                    "start_time": "11:00:00",
+                    "reason": "Follow-up consultation",
+                },
+                format="json",
+                **self._auth_headers(),
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["patient"], self.patient.pk)
+        self.assertEqual(response.data["doctor"], self.doctor.pk)
+        self.assertEqual(response.data["start_time"], "11:00:00")
+        self.assertEqual(response.data["end_time"], "11:30:00")
+        self.assertEqual(response.data["token_number"], 1)
+        self.assertEqual(response.data["status"], Appointment.Status.BOOKED)
+        self.assertEqual(response.data["booked_by"], self.receptionist.pk)
+        self.assertEqual(
+            response.data["booked_by_email"],
+            self.receptionist.email,
+        )
+        self.assertEqual(Appointment.objects.count(), 1)
+
+    def test_receptionist_booking_validations_conflicts_and_patient_self_booking(self):
+        non_dict = self.client.post(
+            reverse("appointment-list-create"),
+            [],
+            format="json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(non_dict.status_code, status.HTTP_400_BAD_REQUEST)
+
+        missing_patient = self.client.post(
+            reverse("appointment-list-create"),
+            {
+                "patient": 99999,
+                "doctor": self.doctor.pk,
+                "date": self.future_date.isoformat(),
+                "start_time": "11:00:00",
+                "reason": "Missing patient",
+            },
+            format="json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(missing_patient.status_code, status.HTTP_404_NOT_FOUND)
+
+        leave_date = self.future_date + timedelta(days=7)
+        DoctorSchedule.objects.create(
+            doctor=self.doctor,
+            day_of_week=leave_date.weekday(),
+            start_time=time(9, 0),
+            end_time=time(13, 0),
+            slot_duration=30,
+            is_active=True,
+        ) if leave_date.weekday() != self.future_date.weekday() else None
+        DoctorLeave.objects.create(
+            doctor=self.doctor,
+            leave_date=leave_date,
+            reason="Leave day",
+        )
+        on_leave = self.client.post(
+            reverse("appointment-list-create"),
+            {
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "date": leave_date.isoformat(),
+                "start_time": "11:00:00",
+                "reason": "Doctor on leave",
+            },
+            format="json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(on_leave.status_code, status.HTTP_400_BAD_REQUEST)
+
+        first = self.client.post(
+            reverse("appointment-list-create"),
+            {
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "date": self.future_date.isoformat(),
+                "start_time": "11:00:00",
+                "reason": "First visit",
+            },
+            format="json",
+            **self._auth_headers(),
+        )
+        duplicate = self.client.post(
+            reverse("appointment-list-create"),
+            {
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "date": self.future_date.isoformat(),
+                "start_time": "11:00:00",
+                "reason": "Duplicate slot",
+            },
+            format="json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(duplicate.status_code, status.HTTP_409_CONFLICT)
+
+        self.receptionist.role.permissions.clear()
+        forbidden = self.client.post(
+            reverse("appointment-list-create"),
+            {
+                "patient": self.patient.pk,
+                "doctor": self.doctor.pk,
+                "date": self.future_date.isoformat(),
+                "start_time": "11:30:00",
+                "reason": "No permission",
+            },
+            format="json",
+            **self._auth_headers(),
+        )
+        self.assertEqual(forbidden.status_code, status.HTTP_403_FORBIDDEN)
+
+        patient_login = self.client.post(
+            reverse("auth-login-patient"),
+            {
+                "email": self.patient_user.email,
+                "password": "Secure-Patient-Pass!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(patient_login.status_code, status.HTTP_200_OK)
+        self_booking = self.client.post(
+            reverse("appointment-list-create"),
+            {
+                "doctor": self.doctor.pk,
+                "date": self.future_date.isoformat(),
+                "start_time": "12:00:00",
+                "reason": "Self booking",
+            },
+            format="json",
+            **self._auth_headers(patient_login.data["access"]),
+        )
+        self.assertEqual(self_booking.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self_booking.data["token_number"], 2)
+        self.assertEqual(self_booking.data["booked_by"], self.patient_user.pk)

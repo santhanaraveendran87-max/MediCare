@@ -63,6 +63,24 @@ class Invoice(models.Model):
         blank=True,
         related_name="created_invoices",
     )
+    consultation_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(0)],
+    )
+    laboratory_charges = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(0)],
+    )
+    medicine_charges = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(0)],
+    )
     subtotal = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -104,6 +122,18 @@ class Invoice(models.Model):
         ordering = ["-issued_at", "-id"]
         constraints = [
             models.CheckConstraint(
+                condition=models.Q(consultation_fee__gte=0),
+                name="invoice_consultation_fee_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(laboratory_charges__gte=0),
+                name="invoice_laboratory_charges_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(medicine_charges__gte=0),
+                name="invoice_medicine_charges_non_negative",
+            ),
+            models.CheckConstraint(
                 condition=models.Q(amount__gte=0),
                 name="invoice_amount_non_negative",
             ),
@@ -116,7 +146,8 @@ class Invoice(models.Model):
             ),
             models.UniqueConstraint(
                 fields=["prescription"],
-                condition=models.Q(prescription__isnull=False) & ~models.Q(status="void"),
+                condition=models.Q(prescription__isnull=False)
+                & ~models.Q(status="void"),
                 name="unique_active_invoice_per_prescription",
             ),
         ]
@@ -146,7 +177,7 @@ class Invoice(models.Model):
     def save(self, *args, **kwargs):
         if self.status == self.Status.PAID:
             self.payment_status = self.PaymentStatus.PAID
-        elif self.status == self.Status.ISSUED and self.payment_status != self.PaymentStatus.PAID:
+        elif self.payment_status != self.PaymentStatus.PAID:
             self.payment_status = self.PaymentStatus.PENDING
         super().save(*args, **kwargs)
 
@@ -160,6 +191,8 @@ class InvoiceItem(models.Model):
         CONSULTATION = "consultation", "Consultation"
         LABORATORY = "laboratory", "Laboratory"
         OTHER = "other", "Other"
+
+    Category = ItemType
 
     invoice = models.ForeignKey(
         Invoice,
@@ -185,9 +218,12 @@ class InvoiceItem(models.Model):
         blank=True,
         related_name="invoice_items",
     )
-    description = models.CharField(max_length=200)
+    description = models.CharField(max_length=255)
     manufacturer = models.CharField(max_length=150, blank=True, default="")
-    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    quantity = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+    )
     unit_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -201,6 +237,14 @@ class InvoiceItem(models.Model):
 
     class Meta:
         ordering = ["id"]
+
+    @property
+    def category(self):
+        return self.item_type
+
+    @category.setter
+    def category(self, value):
+        self.item_type = value
 
     def save(self, *args, **kwargs):
         self.total_price = (Decimal(self.quantity) * Decimal(self.unit_price)).quantize(
@@ -217,6 +261,8 @@ class Payment(models.Model):
         CASH = "cash", "Cash"
         CARD = "card", "Card"
         UPI = "upi", "UPI"
+        NET_BANKING = "net_banking", "Net Banking"
+        INSURANCE = "insurance", "Insurance"
 
     invoice = models.ForeignKey(
         Invoice,
@@ -245,6 +291,20 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["-paid_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gte=0),
+                name="payment_amount_non_negative",
+            ),
+            models.UniqueConstraint(
+                fields=["invoice"],
+                name="unique_payment_per_invoice",
+            ),
+        ]
+
+    @property
+    def received_by(self):
+        return self.recorded_by
 
     def __str__(self):
         return f"{self.invoice.invoice_number} - {self.payment_method} ({self.amount})"

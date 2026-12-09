@@ -19,6 +19,10 @@ RECEPTIONIST_PERMISSIONS = (
     ("appointments", "mark_no_show"),
     ("appointments", "view_queue"),
     ("appointments", "view_receptionist_dashboard"),
+    ("billing", "create"),
+    ("billing", "view"),
+    ("billing", "update"),
+    ("billing", "record_payment"),
 )
 
 

@@ -1,8 +1,11 @@
-from django.apps import apps
-from django.db.models import Count, Q
+from decimal import Decimal
+
+from django.db import DatabaseError
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from appointments.models import Appointment
+from billing.models import Invoice
 
 
 def _user_display_name(user):
@@ -90,20 +93,53 @@ def get_daily_queue(doctor_id=None, status=None):
 
 def _billing_summary():
     try:
-        apps.get_model("billing", "Invoice")
-    except LookupError:
-        reason = "The billing.Invoice model has not been implemented."
-    else:
-        reason = (
-            "The billing invoice schema is not integrated with appointment "
-            "dashboard reporting."
+        unpaid_qs = Invoice.objects.filter(
+            status=Invoice.Status.ISSUED,
+        ).select_related("patient__user").only(
+            "id",
+            "invoice_number",
+            "patient_id",
+            "patient__user__first_name",
+            "patient__user__last_name",
+            "appointment_id",
+            "amount",
+            "status",
+            "issued_at",
         )
+        aggregates = unpaid_qs.aggregate(
+            unpaid_invoice_count=Count("id"),
+            outstanding_amount=Sum("amount"),
+        )
+        outstanding_amount = (
+            aggregates["outstanding_amount"] or Decimal("0.00")
+        ).quantize(Decimal("0.01"))
+        recent_unpaid = list(unpaid_qs.order_by("-issued_at", "-id")[:20])
+    except DatabaseError:
+        return {
+            "available": False,
+            "unavailable_reason": "Billing records are unavailable.",
+            "unpaid_invoice_count": None,
+            "outstanding_amount": None,
+            "invoices": [],
+        }
     return {
-        "available": False,
-        "unavailable_reason": reason,
-        "unpaid_invoice_count": None,
-        "outstanding_amount": None,
-        "invoices": [],
+        "available": True,
+        "unavailable_reason": None,
+        "unpaid_invoice_count": aggregates["unpaid_invoice_count"],
+        "outstanding_amount": str(outstanding_amount),
+        "invoices": [
+            {
+                "id": invoice.pk,
+                "invoice_number": invoice.invoice_number,
+                "patient_id": invoice.patient_id,
+                "patient_name": _user_display_name(invoice.patient.user),
+                "appointment_id": invoice.appointment_id,
+                "amount": str(invoice.amount),
+                "status": invoice.status,
+                "issued_at": invoice.issued_at,
+            }
+            for invoice in recent_unpaid
+        ],
     }
 
 
