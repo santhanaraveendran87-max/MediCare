@@ -9,6 +9,7 @@ from appointments.models import Appointment
 from doctors.models import Doctor
 from patients.models import PatientProfile
 from django.utils import timezone
+from .models import Consultation
 from .serializers import ConsultationInputSerializer
 
 
@@ -187,6 +188,7 @@ class ConsultationWorkflowTests(APITestCase):
             last_name="Patient",
             role=patient_role,
         )
+        self.patient_user = patient_user
         self.patient = PatientProfile.objects.create(
             user=patient_user,
             dob="1990-01-01",
@@ -237,3 +239,20 @@ class ConsultationWorkflowTests(APITestCase):
         url = reverse("consultation-create", args=[self.appointment.pk])
         self.assertEqual(self.client.post(url, payload, format="json").status_code, status.HTTP_201_CREATED)
         self.assertEqual(self.client.post(url, payload, format="json").status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_patient_history_route_returns_appointment_and_consultation(self):
+        consultation = Consultation.objects.create(
+            appointment=self.appointment,
+            symptoms="Cough",
+            diagnosis="Viral infection",
+        )
+        self.client.force_authenticate(user=self.patient_user)
+        response = self.client.get(
+            reverse("patient-history", args=[self.patient.pk]),
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 2)
+        self.assertEqual(
+            {event["type"] for event in response.data["results"]},
+            {"appointment", "consultation"},
+        )

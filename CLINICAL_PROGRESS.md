@@ -16,24 +16,31 @@
   department assignment on doctor profiles, audit logging, and an admin
   dashboard.
 - Patient, doctor, appointment, review, laboratory-test catalogue, OpenFDA
-  drug lookup, pharmacy inventory, stock transactions, expiry alerts, and
-  prescription dispensing APIs.
+  drug lookup, consultation, clinical prescription, laboratory orders/reports,
+  pharmacy inventory, stock transactions, expiry alerts, and prescription
+  dispensing APIs.
+- In-app notifications and configurable email delivery for appointment
+  booking/cancellation/rescheduling, invoice/payment events, and completed
+  laboratory reports.
+- System-role protection, admin user role/status APIs, structured audit changes,
+  department and payment-method filters, public doctor directory access, and
+  patient medical-history access.
+- Pharmacist dashboard summarizing stock, expiry, and pending-prescription
+  alerts.
 - Request throttling: 5 login attempts/minute, 100 anonymous requests/hour,
   and 1,000 authenticated requests/hour.
-- Paid-invoice revenue reporting for the selected dashboard month. Invoice
-  records are currently managed through Django Admin; no payment processor is
-  integrated.
+- Billing APIs for appointment invoices, invoice listing/detail, and payment
+  recording; paid-invoice revenue reporting for the selected dashboard month.
+  No external payment processor is integrated.
 
-## Remaining product work
+## Remaining deployment work
 
-- Consultation records and clinical notes linked to appointments.
-- Clinical prescription creation linked to consultations, patients, and
-  doctors, integrated with pharmacy dispensing records.
-- Lab orders, technician assignment, results, and report delivery.
-- Notification service and delivery integrations.
-- Full invoice/payment APIs and payment processing if required.
-- Production deployment, shared cache for distributed throttling, and
-  operational monitoring.
+- Configure production database, secret, hosts, SMTP transport, and secure
+  media storage for uploaded laboratory reports.
+- Configure a shared cache for consistent throttling across workers and add
+  production monitoring.
+- Integrate an external payment processor if required; current payment APIs
+  record offline payment methods.
 
 ## Security and behavior
 
@@ -54,8 +61,8 @@
 
 ## Validation
 
-- Full Django test suite: 177 tests passed.
+- Full Django test suite: 208 tests passed.
 - Django system check: no issues.
 - Migration check: no model changes pending migrations.
-- OpenAPI schema: regenerate with
-  `python manage.py spectacular --file CLINICAL_OPENAPI.yaml` after API changes.
+- OpenAPI schema regenerated; no schema errors. Four non-blocking warnings
+  remain for generated enum naming collisions.

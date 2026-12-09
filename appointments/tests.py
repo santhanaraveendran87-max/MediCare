@@ -14,6 +14,7 @@ from rest_framework.test import APITestCase
 
 from accounts.models import Permission, Role, User
 from doctors.models import Doctor, DoctorLeave, DoctorSchedule
+from departments.models import Department
 from patients.models import PatientProfile
 
 from .models import Appointment
@@ -83,6 +84,7 @@ class AppointmentAPITests(APITestCase):
         )
         self.doctor = Doctor.objects.create(
             user=self.doctor_user,
+            department=Department.objects.create(name="Appointment Department"),
             specialization="General Medicine",
             qualification="MBBS",
             experience_years=5,
@@ -183,6 +185,7 @@ class AppointmentAPITests(APITestCase):
         )
         other_doctor = Doctor.objects.create(
             user=other_user,
+            department=self.doctor.department,
             specialization="Cardiology",
             qualification="MBBS",
             experience_years=8,
@@ -218,6 +221,16 @@ class AppointmentAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["count"], 1)
         self.assertEqual(response.data["results"][0]["patient"], self.patient.pk)
+
+    def test_appointment_list_can_filter_by_doctor_department(self):
+        created = self.book()
+        response = self.client.get(
+            reverse("appointment-list-create"),
+            {"department": self.doctor.department_id},
+        )
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
 
     def test_rescheduling_preserves_original_booking_on_conflict(self):
         original = self.book("09:00:00")
@@ -401,6 +414,7 @@ class AppointmentAPITestModeTests(APITestCase):
         )
         self.doctor = Doctor.objects.create(
             user=doctor_user,
+            department=Department.objects.create(name="Local Test Department"),
             specialization="General Medicine",
             qualification="MBBS",
             experience_years=5,
@@ -504,6 +518,7 @@ class AppointmentAPITestModeTests(APITestCase):
             reverse("doctor-list-create"),
             {
                 "user": doctor_user.pk,
+                "department": self.doctor.department_id,
                 "specialization": "General Medicine",
                 "qualification": "MBBS, MD",
                 "experience_years": 8,
@@ -920,6 +935,7 @@ class AppointmentConcurrencyTests(TransactionTestCase):
         )
         self.doctor = Doctor.objects.create(
             user=doctor_user,
+            department=Department.objects.create(name="Concurrent Department"),
             specialization="General Medicine",
             qualification="MBBS",
             experience_years=5,
@@ -1016,6 +1032,7 @@ class ReceptionistAppointmentBookingTests(APITestCase):
         )
         self.doctor = Doctor.objects.create(
             user=self.doctor_user,
+            department=Department.objects.create(name="Receptionist Department"),
             specialization="General Medicine",
             qualification="MBBS",
             experience_years=5,

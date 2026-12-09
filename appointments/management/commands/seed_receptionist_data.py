@@ -8,6 +8,7 @@ from django.utils import timezone
 from accounts.models import Permission, Role, User
 from accounts.role_permissions import RECEPTIONIST_PERMISSIONS
 from appointments.models import Appointment
+from departments.models import Department
 from doctors.models import Doctor, DoctorLeave, DoctorSchedule
 from patients.models import PatientProfile
 
@@ -179,6 +180,18 @@ class Command(BaseCommand):
             profiles,
             start=1,
         ):
+            department, _ = Department.objects.get_or_create(
+                name=speciality,
+                defaults={
+                    "description": (
+                        f"{speciality} department for local test data."
+                    ),
+                },
+            )
+            if not department.is_active:
+                raise CommandError(
+                    f"The {speciality} department is inactive."
+                )
             user = self._get_user(
                 email=f"receptionist.doctor.{number}@example.test",
                 first_name=first_name,
@@ -189,6 +202,7 @@ class Command(BaseCommand):
             doctor, _ = Doctor.objects.get_or_create(
                 user=user,
                 defaults={
+                    "department": department,
                     "specialization": speciality,
                     "qualification": qualification,
                     "experience_years": 5 + number,
@@ -196,6 +210,13 @@ class Command(BaseCommand):
                     "is_available": True,
                 },
             )
+            if doctor.department_id is None:
+                doctor.department = department
+                doctor.save(update_fields=["department"])
+            elif not doctor.department.is_active:
+                raise CommandError(
+                    f"Synthetic doctor {user.email} belongs to an inactive department."
+                )
             if not doctor.is_available or not doctor.user.is_active:
                 raise CommandError(
                     f"Synthetic doctor {user.email} is not available."

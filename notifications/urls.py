@@ -25,6 +25,11 @@ urlpatterns = [
         name="notification-mark-all-read",
     ),
     path(
+        "notifications/read-all/",
+        NotificationMarkAllReadAPIView.as_view(),
+        name="notifications-read-all",
+    ),
+    path(
         "notifications/<int:pk>/read/",
         NotificationMarkReadAPIView.as_view(),
         name="notification-mark-read",

@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from django_filters.rest_framework import DjangoFilterBackend
 from django.conf import settings
@@ -162,11 +162,15 @@ class DoctorListCreateAPIView(
     def get_permissions(self):
         if _doctor_dev_bypass(self.request):
             return []
+        if self.request.method == "GET":
+            return [AllowAny()]
         return [IsAuthenticated(), HasRolePermission()]
 
     def get_queryset(self):
         queryset = super().get_queryset()
         if _doctor_dev_bypass(self.request):
+            return queryset
+        if self.request.method == "GET":
             return queryset
         user = getattr(self.request, "user", None)
         if _role_has_permission(user, "doctors", "view_all"):
@@ -198,6 +202,8 @@ class DoctorDetailAPIView(
     }
 
     def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
         return [IsAuthenticated(), HasRolePermission()]
 
     def get_queryset(self):
@@ -205,6 +211,8 @@ class DoctorDetailAPIView(
         if _doctor_dev_bypass(self.request):
             return queryset
         user = getattr(self.request, "user", None)
+        if self.request.method == "GET":
+            return queryset
         if (
             _role_has_permission(user, "doctors", "manage_all")
             or _role_has_permission(user, "doctors", "view_all")

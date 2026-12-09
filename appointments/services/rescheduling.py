@@ -7,7 +7,7 @@ from accounts.permissions import is_approved_active_user
 from appointments.models import Appointment
 from doctors.models import Doctor
 from notifications.models import Notification
-from notifications.services import notify_receptionists
+from notifications.services import create_notification, notify_receptionists
 from patients.models import PatientProfile
 
 from .audit import log_appointment_action
@@ -157,6 +157,16 @@ def reschedule_appointment(*, appointment_id, date, start_time, actor):
                 message=(
                     f"Appointment for {patient_name} moved to {current.date} "
                     f"at {current.start_time}."
+                ),
+                notification_type=Notification.Type.APPOINTMENT_RESCHEDULED,
+                related_appointment=current,
+            )
+            create_notification(
+                recipient=patient.user,
+                title="Appointment rescheduled",
+                message=(
+                    f"Your appointment was moved to {current.date} at "
+                    f"{current.start_time}."
                 ),
                 notification_type=Notification.Type.APPOINTMENT_RESCHEDULED,
                 related_appointment=current,

@@ -13,6 +13,9 @@ class AppointmentFilter(django_filters.FilterSet):
         field_name="date",
         lookup_expr="lte",
     )
+    department = django_filters.NumberFilter(
+        field_name="doctor__department_id",
+    )
 
     class Meta:
         model = Appointment

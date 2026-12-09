@@ -12,6 +12,7 @@ def log_audit_event(
     object_id="",
     request=None,
     description="",
+    changes=None,
 ):
     user_model = get_user_model()
     if actor is not None and not isinstance(actor, user_model):
@@ -30,5 +31,6 @@ def log_audit_event(
         model_name=model_name or "system",
         object_id=object_id,
         description=description,
+        changes=changes or {},
         ip_address=remote_addr or None,
     )

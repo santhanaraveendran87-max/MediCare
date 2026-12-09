@@ -8,11 +8,18 @@ from drf_spectacular.views import (
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
-from accounts.auth_views import LoginView
+from accounts.auth_views import LoginView, ProfileView
+from accounts.admin_views import AdminDashboardView
 
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/profile/", ProfileView.as_view(), name="profile"),
+    path(
+        "api/dashboard/admin/",
+        AdminDashboardView.as_view(),
+        name="dashboard-admin",
+    ),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/docs/",

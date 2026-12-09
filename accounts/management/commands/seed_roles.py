@@ -23,6 +23,9 @@ class Command(BaseCommand):
             role, created = Role.objects.get_or_create(
                 name=role_name
             )
+            if not role.is_system:
+                role.is_system = True
+                role.save(update_fields=["is_system"])
 
             for module, action in DEFAULT_ROLE_PERMISSIONS.get(
                 role_name,

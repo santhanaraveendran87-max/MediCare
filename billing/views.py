@@ -4,7 +4,7 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiResponse, OpenApiTypes, extend_schema
 from rest_framework import filters, generics, status
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
@@ -226,6 +226,11 @@ class InvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
 class InvoiceDownloadView(APIView):
     permission_classes = [IsAuthenticated, IsPharmacist]
 
+    @extend_schema(
+        responses={
+            (200, "text/html"): OpenApiResponse(response=OpenApiTypes.STR),
+        },
+    )
     def get(self, request, pk):
         invoice = get_object_or_404(_invoice_base_queryset(), pk=pk)
         html_content = _render_printable_invoice_html(invoice)
@@ -382,6 +387,36 @@ class InvoiceListCreateAPIView(BillingDevModeMixin, generics.ListCreateAPIView):
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        invoice = serializer.save()
+        return Response(
+            InvoiceReadSerializer(
+                invoice,
+                context=self.get_serializer_context(),
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AppointmentInvoiceCreateAPIView(InvoiceListCreateAPIView):
+    http_method_names = ["post", "options"]
+
+    def create(self, request, *args, **kwargs):
+        appointment_id = kwargs["appointment_id"]
+        supplied_appointment = request.data.get("appointment")
+        if (
+            supplied_appointment is not None
+            and str(supplied_appointment) != str(appointment_id)
+        ):
+            raise ValidationError({
+                "appointment": "The appointment ID must match the request path."
+            })
+        data = request.data.copy()
+        data["appointment"] = appointment_id
+        serializer = InvoiceCreateSerializer(
+            data=data,
+            context=self.get_serializer_context(),
+        )
         serializer.is_valid(raise_exception=True)
         invoice = serializer.save()
         return Response(

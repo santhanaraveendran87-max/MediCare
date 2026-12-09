@@ -7,6 +7,7 @@ from django.utils import timezone
 
 class Medicine(models.Model):
     name = models.CharField(max_length=150)
+    generic_name = models.CharField(max_length=150, blank=True, default="")
     description = models.TextField(blank=True, null=True)
     manufacturer = models.CharField(max_length=150)
     batch_number = models.CharField(max_length=50, blank=True, default="")

@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    AppointmentInvoiceCreateAPIView,
     InvoiceDetailAPIView,
     InvoiceDetailView,
     InvoiceDownloadView,
@@ -16,6 +17,22 @@ from .views import (
 )
 
 urlpatterns = [
+    path(
+        "appointments/<int:appointment_id>/invoice/",
+        AppointmentInvoiceCreateAPIView.as_view(),
+        name="appointment-invoice-create",
+    ),
+    path("invoices/", InvoiceListCreateAPIView.as_view(), name="invoice-list"),
+    path(
+        "invoices/<int:pk>/",
+        InvoiceDetailAPIView.as_view(),
+        name="invoice-detail-api",
+    ),
+    path(
+        "invoices/<int:pk>/pay/",
+        InvoicePayAPIView.as_view(),
+        name="invoice-pay-api",
+    ),
     path("billing/invoices/", InvoiceListCreateView.as_view(), name="invoice-list-create"),
     path("billing/invoices/generate/", InvoiceGenerateView.as_view(), name="invoice-generate"),
     path("billing/invoices/<int:pk>/", InvoiceDetailView.as_view(), name="invoice-detail"),

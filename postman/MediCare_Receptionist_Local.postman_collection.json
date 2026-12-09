@@ -1,11 +1,10 @@
 {
   "info": {
     "name": "MediCare+ Receptionist Local API Tests",
-    "description": "Use only against the isolated local development database with DEBUG=True, RECEPTIONIST_API_TEST_MODE=True, and Postman Authorization set to No Auth. Run `python manage.py seed_roles` before creating receptionist accounts. Receptionist account CRUD is local-only without authentication; outside that gate it requires admin staff. Deleting an account deactivates it rather than permanently removing it. This collection intentionally has no doctor, schedule, leave, clinical, pharmacy, staff, role, or billing write requests. Billing and notifications are not implemented.",
+    "description": "Use only against the isolated local development database with DEBUG=True, RECEPTIONIST_API_TEST_MODE=True, and Postman Authorization set to No Auth. Run `python manage.py seed_roles` before creating receptionist accounts. Receptionist account CRUD is local-only without authentication; outside that gate it requires admin staff. Deleting an account deactivates it rather than permanently removing it. This collection intentionally has no doctor, schedule, leave, clinical, pharmacy, staff, role, or billing write requests. Billing and notification APIs are available separately.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
     { "key": "receptionistId", "value": "" },
     { "key": "receptionistEmail", "value": "" },
     { "key": "receptionistPassword", "value": "Secure-Receptionist-Pass!2026" },

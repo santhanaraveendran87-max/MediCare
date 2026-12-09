@@ -59,6 +59,8 @@ class Role(models.Model):
 
     is_active = models.BooleanField(default=True)
 
+    is_system = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -155,6 +157,8 @@ class AuditLog(models.Model):
     )
 
     description = models.TextField(blank=True)
+
+    changes = models.JSONField(default=dict, blank=True)
 
     ip_address = models.GenericIPAddressField(
         null=True,

@@ -19,6 +19,7 @@ class MedicineSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "generic_name",
             "description",
             "manufacturer",
             "batch_number",

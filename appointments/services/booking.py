@@ -7,7 +7,7 @@ from accounts.permissions import is_approved_active_user
 from appointments.models import Appointment
 from doctors.models import Doctor
 from notifications.models import Notification
-from notifications.services import notify_receptionists
+from notifications.services import create_notification, notify_receptionists
 from patients.models import PatientProfile
 
 from .availability import get_slot_availability
@@ -161,6 +161,16 @@ def create_appointment(
                 title=f"Appointment #{appointment.token_number} booked",
                 message=(
                     f"{patient_name} booked with Dr. {doctor_name} on "
+                    f"{appointment.date} at {appointment.start_time}."
+                ),
+                notification_type=Notification.Type.APPOINTMENT_BOOKED,
+                related_appointment=appointment,
+            )
+            create_notification(
+                recipient=locked_patient.user,
+                title="Appointment booked",
+                message=(
+                    f"Your appointment with Dr. {doctor_name} is booked for "
                     f"{appointment.date} at {appointment.start_time}."
                 ),
                 notification_type=Notification.Type.APPOINTMENT_BOOKED,

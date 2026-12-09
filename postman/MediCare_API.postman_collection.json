@@ -1,0 +1,5739 @@
+{
+  "info": {
+    "_postman_id": "00cfbd7e-f663-4820-af16-e46b282d7ba8",
+    "name": "MediCare API - Complete",
+    "description": "All documented MediCare REST API operations generated from CLINICAL_OPENAPI.yaml. Set baseUrl, use a staff registration request, approve it with an Admin token, then sign in through that staff role?s login endpoint. Each login returns a user-specific JWT; the active accessToken is used for requests, while role-specific tokens are also retained.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doctorAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "labTechnicianAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pharmacistAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "receptionistAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "staffId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "is_active",
+      "value": "true",
+      "type": "string"
+    },
+    {
+      "key": "ordering",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "page_size",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "search",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "action",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "created_from",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "created_to",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "model_name",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "user",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "month",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "date",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "date_from",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "date_to",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "department",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "doctor",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "status",
+      "value": "Booked",
+      "type": "string"
+    },
+    {
+      "key": "appointment_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "patient",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "payment_status",
+      "value": "paid",
+      "type": "string"
+    },
+    {
+      "key": "prescription",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "invoice",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "payment_method",
+      "value": "card",
+      "type": "string"
+    },
+    {
+      "key": "appointment",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "consultation_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "leave_date",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "day_of_week",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "available_on",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "consultation_fee_max",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "consultation_fee_min",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "experience_years",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "is_available",
+      "value": "true",
+      "type": "string"
+    },
+    {
+      "key": "minimum_rating",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "specialization",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "doctor_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "laboratory_test",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "expiry_before",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "low_stock",
+      "value": "true",
+      "type": "string"
+    },
+    {
+      "key": "manufacturer",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "expiry_date",
+      "value": "2026-12-10",
+      "type": "string"
+    },
+    {
+      "key": "is_read",
+      "value": "true",
+      "type": "string"
+    },
+    {
+      "key": "notification_type",
+      "value": "appointment_booked",
+      "type": "string"
+    },
+    {
+      "key": "blood_group",
+      "value": "A+",
+      "type": "string"
+    },
+    {
+      "key": "city",
+      "value": "example",
+      "type": "string"
+    },
+    {
+      "key": "patient_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "medicine",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "pharmacist",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "transaction_type",
+      "value": "ADJUSTMENT",
+      "type": "string"
+    },
+    {
+      "key": "format",
+      "value": "json",
+      "type": "string"
+    },
+    {
+      "key": "lang",
+      "value": "af",
+      "type": "string"
+    },
+    {
+      "key": "pincode",
+      "value": "example",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "accounts",
+      "item": [
+        {
+          "name": "Accounts pharmacist me retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacist/me/",
+              "query": []
+            },
+            "description": "accounts_pharmacist_me_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacist me update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacist/me/",
+              "query": []
+            },
+            "description": "accounts_pharmacist_me_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacist me partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacist/me/",
+              "query": []
+            },
+            "description": "accounts_pharmacist_me_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacists list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacists/",
+              "query": [
+                {
+                  "key": "is_active",
+                  "value": "{{is_active}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "accounts_pharmacists_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacists create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacists/",
+              "query": []
+            },
+            "description": "accounts_pharmacists_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacists retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacists/{{id}}/",
+              "query": []
+            },
+            "description": "accounts_pharmacists_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacists update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacists/{{id}}/",
+              "query": []
+            },
+            "description": "accounts_pharmacists_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacists partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacists/{{id}}/",
+              "query": []
+            },
+            "description": "accounts_pharmacists_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts pharmacists destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/pharmacists/{{id}}/",
+              "query": []
+            },
+            "description": "accounts_pharmacists_destroy"
+          },
+          "response": []
+        },
+        {
+          "name": "Accounts register pharmacist create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/register/pharmacist/",
+              "query": []
+            },
+            "description": "accounts_register_pharmacist_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "item": [
+        {
+          "name": "Admin audit logs list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/audit-logs/",
+              "query": [
+                {
+                  "key": "action",
+                  "value": "{{action}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_from",
+                  "value": "{{created_from}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "created_to",
+                  "value": "{{created_to}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "model_name",
+                  "value": "{{model_name}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "user",
+                  "value": "{{user}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_audit_logs_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin dashboard retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/dashboard/",
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_dashboard_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin permissions list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/permissions/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_permissions_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin permissions create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/permissions/",
+              "query": []
+            },
+            "description": "admin_permissions_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module\": \"example\",\n  \"action\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin permissions retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/permissions/{{id}}/",
+              "query": []
+            },
+            "description": "admin_permissions_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin permissions update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/permissions/{{id}}/",
+              "query": []
+            },
+            "description": "admin_permissions_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"module\": \"example\",\n  \"action\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin permissions partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/permissions/{{id}}/",
+              "query": []
+            },
+            "description": "admin_permissions_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin permissions destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/permissions/{{id}}/",
+              "query": []
+            },
+            "description": "admin_permissions_destroy"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_roles_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/",
+              "query": []
+            },
+            "description": "admin_roles_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/{{id}}/",
+              "query": []
+            },
+            "description": "admin_roles_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/{{id}}/",
+              "query": []
+            },
+            "description": "admin_roles_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/{{id}}/",
+              "query": []
+            },
+            "description": "admin_roles_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/{{id}}/",
+              "query": []
+            },
+            "description": "admin_roles_destroy"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin roles permissions create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/roles/{{id}}/permissions/",
+              "query": []
+            },
+            "description": "admin_roles_permissions_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_staff_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/",
+              "query": []
+            },
+            "description": "admin_staff_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"role\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff registrations list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff-registrations/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_staff_registrations_list"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); const rows = data.results || data; if (Array.isArray(rows) && rows.length && rows[0].id) pm.collectionVariables.set('staffId', String(rows[0].id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin staff registrations approve create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff-registrations/{{staffId}}/approve/",
+              "query": []
+            },
+            "description": "admin_staff_registrations_approve_create"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff registrations reject create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff-registrations/{{staffId}}/reject/",
+              "query": []
+            },
+            "description": "admin_staff_registrations_reject_create"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/{{id}}/",
+              "query": []
+            },
+            "description": "admin_staff_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/{{id}}/",
+              "query": []
+            },
+            "description": "admin_staff_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"role\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/{{id}}/",
+              "query": []
+            },
+            "description": "admin_staff_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin staff destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/{{id}}/",
+              "query": []
+            },
+            "description": "admin_staff_destroy"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin users list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "admin_users_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Admin users role partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{id}}/role/",
+              "query": []
+            },
+            "description": "admin_users_role_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Admin users status partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/users/{{id}}/status/",
+              "query": []
+            },
+            "description": "admin_users_status_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "appointments",
+      "item": [
+        {
+          "name": "Appointments list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/",
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "{{date_from}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "{{date_to}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "department",
+                  "value": "{{department}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "* `Booked` - Booked\n* `Checked-in` - Checked-in\n* `In consultation` - In consultation\n* `Completed` - Completed\n* `Cancelled` - Cancelled\n* `No-show` - No-show",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"date\": \"2026-12-10\",\n  \"start_time\": \"09:00:00\",\n  \"reason\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments consultation create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointment_id}}/consultation/",
+              "query": []
+            },
+            "description": "appointments_consultation_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symptoms\": \"example\",\n  \"diagnosis\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments invoice create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointment_id}}/invoice/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments review create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointment_id}}/review/",
+              "query": []
+            },
+            "description": "Submit one review for the authenticated patient's completed appointment. Patient identity is never returned.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments cancel create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{id}}/cancel/",
+              "query": []
+            },
+            "description": "Cancel an eligible booked appointment."
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments reschedule create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{id}}/reschedule/",
+              "query": []
+            },
+            "description": "Move an eligible booked appointment to an available slot.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-10\",\n  \"start_time\": \"09:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments status partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{id}}/status/",
+              "query": []
+            },
+            "description": "Apply a permitted appointment status transition.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Appointments queue today retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/queue/today/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Return today's token-ordered appointment queue."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "Auth change password create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/change-password/",
+              "query": []
+            },
+            "description": "auth_change_password_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"Secure-Test-Password-2026!\",\n  \"new_password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth login create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth login admin create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/admin/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); pm.collectionVariables.set(\"adminAccessToken\", data.access); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth login doctor create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/doctor/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); pm.collectionVariables.set(\"doctorAccessToken\", data.access); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth login lab technician create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/lab-technician/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); pm.collectionVariables.set(\"labTechnicianAccessToken\", data.access); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth login patient create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/patient/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); pm.collectionVariables.set(\"patientAccessToken\", data.access); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth login pharmacist create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/pharmacist/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); pm.collectionVariables.set(\"pharmacistAccessToken\", data.access); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth login receptionist create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/receptionist/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); pm.collectionVariables.set(\"receptionistAccessToken\", data.access); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth logout create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout/",
+              "query": []
+            },
+            "description": "auth_logout_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth profile retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/",
+              "query": []
+            },
+            "description": "auth_profile_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Auth profile update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/",
+              "query": []
+            },
+            "description": "auth_profile_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth profile partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/profile/",
+              "query": []
+            },
+            "description": "auth_profile_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth refresh create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh/",
+              "query": []
+            },
+            "description": "Takes a refresh type JSON web token and returns an access type JSON web\ntoken if the refresh token is valid.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); if (data.refresh) pm.collectionVariables.set('refreshToken', data.refresh); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth register create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/",
+              "query": []
+            },
+            "description": "auth_register_create",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"phone\": \"5550100100\",\n  \"dob\": \"2026-12-10\",\n  \"gender\": \"Male\",\n  \"address\": \"example\",\n  \"pincode\": \"example\",\n  \"city\": \"example\",\n  \"district\": \"example\",\n  \"state\": \"example\",\n  \"emergency_contact\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth register doctor create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/doctor/",
+              "query": []
+            },
+            "description": "auth_register_doctor_create",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"specialization\": \"example\",\n  \"qualification\": \"example\",\n  \"experience_years\": 1,\n  \"consultation_fee\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { const data = pm.response.json(); if (data.id) pm.collectionVariables.set('staffId', String(data.id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth register lab technician create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/lab-technician/",
+              "query": []
+            },
+            "description": "auth_register_lab_technician_create",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { const data = pm.response.json(); if (data.id) pm.collectionVariables.set('staffId', String(data.id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth register patient create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/patient/",
+              "query": []
+            },
+            "description": "auth_register_patient_create",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"phone\": \"5550100100\",\n  \"dob\": \"2026-12-10\",\n  \"gender\": \"Male\",\n  \"address\": \"example\",\n  \"pincode\": \"example\",\n  \"city\": \"example\",\n  \"district\": \"example\",\n  \"state\": \"example\",\n  \"emergency_contact\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auth register pharmacist create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/pharmacist/",
+              "query": []
+            },
+            "description": "auth_register_pharmacist_create",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { const data = pm.response.json(); if (data.id) pm.collectionVariables.set('staffId', String(data.id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auth register receptionist create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register/receptionist/",
+              "query": []
+            },
+            "description": "auth_register_receptionist_create",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { const data = pm.response.json(); if (data.id) pm.collectionVariables.set('staffId', String(data.id)); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "billing",
+      "item": [
+        {
+          "name": "Billing invoices list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "payment_status",
+                  "value": "{{payment_status}}",
+                  "description": "* `pending` - Pending\n* `paid` - Paid",
+                  "disabled": true
+                },
+                {
+                  "key": "prescription",
+                  "value": "{{prescription}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "* `issued` - Issued\n* `paid` - Paid\n* `void` - Void",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "billing_invoices_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/",
+              "query": []
+            },
+            "description": "billing_invoices_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prescription_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/{{id}}/",
+              "query": []
+            },
+            "description": "billing_invoices_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/{{id}}/",
+              "query": []
+            },
+            "description": "billing_invoices_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/{{id}}/",
+              "query": []
+            },
+            "description": "billing_invoices_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/{{id}}/",
+              "query": []
+            },
+            "description": "billing_invoices_destroy"
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices download retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/{{id}}/download/",
+              "query": []
+            },
+            "description": "billing_invoices_download_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices pay create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/{{id}}/pay/",
+              "query": []
+            },
+            "description": "billing_invoices_pay_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing invoices generate create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/invoices/generate/",
+              "query": []
+            },
+            "description": "billing_invoices_generate_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prescription_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing payments list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/payments/",
+              "query": [
+                {
+                  "key": "invoice",
+                  "value": "{{invoice}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "payment_method",
+                  "value": "{{payment_method}}",
+                  "description": "* `cash` - Cash\n* `card` - Card\n* `upi` - UPI\n* `net_banking` - Net Banking\n* `insurance` - Insurance",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "billing_payments_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist invoices list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/invoices/",
+              "query": [
+                {
+                  "key": "appointment",
+                  "value": "{{appointment}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "{{date_from}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "{{date_to}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "payment_method",
+                  "value": "{{payment_method}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist invoices create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/invoices/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist invoices retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/invoices/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist invoices pay create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/invoices/{{id}}/pay/",
+              "query": []
+            },
+            "description": "Record a payment for an issued invoice and mark it paid.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist invoices void create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/invoices/{{id}}/void/",
+              "query": []
+            },
+            "description": "Void an unpaid (issued) invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist payments list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/payments/",
+              "query": [
+                {
+                  "key": "date_from",
+                  "value": "{{date_from}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "{{date_to}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "invoice",
+                  "value": "{{invoice}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "payment_method",
+                  "value": "{{payment_method}}",
+                  "description": "* `cash` - Cash\n* `card` - Card\n* `upi` - UPI\n* `net_banking` - Net Banking\n* `insurance` - Insurance",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist payments create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/payments/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"cash\",\n  \"invoice\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Billing receptionist payments retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/billing/receptionist/payments/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "consultations",
+      "item": [
+        {
+          "name": "Consultations lab orders create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/consultations/{{consultation_id}}/lab-orders/",
+              "query": []
+            },
+            "description": "consultations_lab_orders_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratory_tests\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultations prescription create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/consultations/{{consultation_id}}/prescription/",
+              "query": []
+            },
+            "description": "consultations_prescription_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medicines\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultations retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/consultations/{{id}}/",
+              "query": []
+            },
+            "description": "consultations_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Consultations update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/consultations/{{id}}/",
+              "query": []
+            },
+            "description": "consultations_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symptoms\": \"example\",\n  \"diagnosis\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultations partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/consultations/{{id}}/",
+              "query": []
+            },
+            "description": "consultations_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultations complete create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/consultations/{{id}}/complete/",
+              "query": []
+            },
+            "description": "consultations_complete_create"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "item": [
+        {
+          "name": "Dashboard admin retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/admin/",
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "dashboard_admin_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard doctor retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/doctor/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard pharmacist retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/pharmacist/",
+              "query": []
+            },
+            "description": "dashboard_pharmacist_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard receptionist retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/receptionist/",
+              "query": []
+            },
+            "description": "Return today's appointment statistics, doctor queues, and pending/unpaid invoice summary."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "departments",
+      "item": [
+        {
+          "name": "Departments list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "departments_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Departments create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/",
+              "query": []
+            },
+            "description": "departments_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Departments retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{id}}/",
+              "query": []
+            },
+            "description": "departments_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Departments update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{id}}/",
+              "query": []
+            },
+            "description": "departments_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Departments partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{id}}/",
+              "query": []
+            },
+            "description": "departments_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Departments destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/departments/{{id}}/",
+              "query": []
+            },
+            "description": "departments_destroy"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "doctor-accounts",
+      "item": [
+        {
+          "name": "Doctor accounts create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-accounts/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"email\": \"staff@example.test\",\n  \"phone\": \"5550100100\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "doctor-leaves",
+      "item": [
+        {
+          "name": "Doctor leaves list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-leaves/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "leave_date",
+                  "value": "{{leave_date}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor leaves create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-leaves/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"leave_date\": \"2026-12-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor leaves retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-leaves/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor leaves destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-leaves/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "doctor-schedules",
+      "item": [
+        {
+          "name": "Doctor schedules list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/",
+              "query": [
+                {
+                  "key": "day_of_week",
+                  "value": "{{day_of_week}}",
+                  "description": "* `0` - Monday\n* `1` - Tuesday\n* `2` - Wednesday\n* `3` - Thursday\n* `4` - Friday\n* `5` - Saturday\n* `6` - Sunday",
+                  "disabled": true
+                },
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "is_active",
+                  "value": "{{is_active}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor schedules create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"day_of_week\": {},\n  \"start_time\": \"09:00:00\",\n  \"end_time\": \"09:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor schedules retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor schedules update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"day_of_week\": {},\n  \"start_time\": \"09:00:00\",\n  \"end_time\": \"09:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor schedules partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctor schedules destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "doctors",
+      "item": [
+        {
+          "name": "Doctors list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/",
+              "query": [
+                {
+                  "key": "available_on",
+                  "value": "{{available_on}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "consultation_fee_max",
+                  "value": "{{consultation_fee_max}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "consultation_fee_min",
+                  "value": "{{consultation_fee_min}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "department",
+                  "value": "{{department}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "experience_years",
+                  "value": "{{experience_years}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "is_available",
+                  "value": "{{is_available}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "minimum_rating",
+                  "value": "{{minimum_rating}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "specialization",
+                  "value": "{{specialization}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": 1,\n  \"specialization\": \"example\",\n  \"qualification\": \"example\",\n  \"consultation_fee\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors reviews list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctor_id}}/reviews/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "doctors_reviews_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors slots retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{doctor_id}}/slots/?date={{date}}",
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}",
+                  "description": "Requested clinic date in YYYY-MM-DD format.",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Return active schedule slots that are not past or overlapping an active appointment."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": 1,\n  \"specialization\": \"example\",\n  \"qualification\": \"example\",\n  \"consultation_fee\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me leaves list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/leaves/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "leave_date",
+                  "value": "{{leave_date}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me leaves create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/leaves/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"leave_date\": \"2026-12-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me leaves retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/leaves/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me leaves destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/leaves/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me schedule list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/schedule/",
+              "query": [
+                {
+                  "key": "day_of_week",
+                  "value": "{{day_of_week}}",
+                  "description": "* `0` - Monday\n* `1` - Tuesday\n* `2` - Wednesday\n* `3` - Thursday\n* `4` - Friday\n* `5` - Saturday\n* `6` - Sunday",
+                  "disabled": true
+                },
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "is_active",
+                  "value": "{{is_active}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me schedule create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/schedule/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"day_of_week\": {},\n  \"start_time\": \"09:00:00\",\n  \"end_time\": \"09:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me schedule retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/schedule/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me schedule update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/schedule/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor\": 1,\n  \"day_of_week\": {},\n  \"start_time\": \"09:00:00\",\n  \"end_time\": \"09:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me schedule partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/schedule/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Doctors me schedule destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/me/schedule/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "drugs",
+      "item": [
+        {
+          "name": "Drugs lookup retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/drugs/lookup/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "invoices",
+      "item": [
+        {
+          "name": "Invoices list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/",
+              "query": [
+                {
+                  "key": "appointment",
+                  "value": "{{appointment}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_from",
+                  "value": "{{date_from}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "date_to",
+                  "value": "{{date_to}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "payment_method",
+                  "value": "{{payment_method}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Invoices create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invoices retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Invoices pay create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/invoices/{{id}}/pay/",
+              "query": []
+            },
+            "description": "Record a payment for an issued invoice and mark it paid.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "lab-orders",
+      "item": [
+        {
+          "name": "Lab orders list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-orders/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "laboratory_test",
+                  "value": "{{laboratory_test}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "lab_orders_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Lab orders retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-orders/{{id}}/",
+              "query": []
+            },
+            "description": "lab_orders_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Lab orders report retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-orders/{{id}}/report/",
+              "query": []
+            },
+            "description": "lab_orders_report_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Lab orders report create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-orders/{{id}}/report/",
+              "query": []
+            },
+            "description": "lab_orders_report_create",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "report",
+                  "value": "example",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lab orders status partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-orders/{{id}}/status/",
+              "query": []
+            },
+            "description": "lab_orders_status_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "lab-tests",
+      "item": [
+        {
+          "name": "Lab tests list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-tests/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Lab tests create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lab-tests/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\",\n  \"price\": \"example\",\n  \"description\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "medicines",
+      "item": [
+        {
+          "name": "Medicines list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/",
+              "query": [
+                {
+                  "key": "expiry_before",
+                  "value": "{{expiry_before}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "low_stock",
+                  "value": "{{low_stock}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "manufacturer",
+                  "value": "{{manufacturer}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "medicines_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Medicines create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/",
+              "query": []
+            },
+            "description": "medicines_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\",\n  \"manufacturer\": \"example\",\n  \"price\": \"example\",\n  \"stock_quantity\": 1,\n  \"expiry_date\": \"2026-12-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Medicines retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{id}}/",
+              "query": []
+            },
+            "description": "medicines_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Medicines update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{id}}/",
+              "query": []
+            },
+            "description": "medicines_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"example\",\n  \"manufacturer\": \"example\",\n  \"price\": \"example\",\n  \"stock_quantity\": 1,\n  \"expiry_date\": \"2026-12-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Medicines partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{id}}/",
+              "query": []
+            },
+            "description": "medicines_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Medicines destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{id}}/",
+              "query": []
+            },
+            "description": "medicines_destroy"
+          },
+          "response": []
+        },
+        {
+          "name": "Medicines catalogue list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/catalogue/",
+              "query": [
+                {
+                  "key": "expiry_date",
+                  "value": "{{expiry_date}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "manufacturer",
+                  "value": "{{manufacturer}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "medicines_catalogue_list"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "item": [
+        {
+          "name": "Notifications list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/",
+              "query": [
+                {
+                  "key": "is_read",
+                  "value": "{{is_read}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "notification_type",
+                  "value": "{{notification_type}}",
+                  "description": "* `appointment_booked` - Appointment booked\n* `appointment_cancelled` - Appointment cancelled\n* `appointment_rescheduled` - Appointment rescheduled\n* `appointment_checked_in` - Appointment checked-in\n* `invoice_created` - Invoice created\n* `payment_received` - Payment received\n* `lab_report_ready` - Lab report ready\n* `general` - General",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Notifications read create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{id}}/read/",
+              "query": []
+            },
+            "description": "Mark a single notification belonging to the user as read."
+          },
+          "response": []
+        },
+        {
+          "name": "Notifications read partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{id}}/read/",
+              "query": []
+            },
+            "description": "Mark a single notification belonging to the user as read."
+          },
+          "response": []
+        },
+        {
+          "name": "Notifications mark all read create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/mark-all-read/",
+              "query": []
+            },
+            "description": "Mark all unread notifications for the authenticated user as read."
+          },
+          "response": []
+        },
+        {
+          "name": "Notifications read all create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all/",
+              "query": []
+            },
+            "description": "Mark all unread notifications for the authenticated user as read."
+          },
+          "response": []
+        },
+        {
+          "name": "Notifications unread count retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/unread-count/",
+              "query": []
+            },
+            "description": "Return the unread notification count for the authenticated user."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "patients",
+      "item": [
+        {
+          "name": "Patients list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/",
+              "query": [
+                {
+                  "key": "blood_group",
+                  "value": "{{blood_group}}",
+                  "description": "* `A+` - A+\n* `A-` - A-\n* `B+` - B+\n* `B-` - B-\n* `AB+` - AB+\n* `AB-` - AB-\n* `O+` - O+\n* `O-` - O-",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "{{city}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Patients create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\",\n  \"phone\": \"5550100100\",\n  \"dob\": \"2026-12-10\",\n  \"gender\": \"Male\",\n  \"address\": \"example\",\n  \"pincode\": \"example\",\n  \"city\": \"example\",\n  \"district\": \"example\",\n  \"state\": \"example\",\n  \"emergency_contact\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Patients history retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{patient_id}}/history/",
+              "query": []
+            },
+            "description": "patients_history_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Patients medical history retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{patient_id}}/medical-history/",
+              "query": []
+            },
+            "description": "patients_medical_history_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Patients prescriptions list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{patient_id}}/prescriptions/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "patients_prescriptions_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Patients retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic."
+          },
+          "response": []
+        },
+        {
+          "name": "Patients update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"phone\": \"5550100100\",\n  \"dob\": \"2026-12-10\",\n  \"gender\": \"Male\",\n  \"address\": \"example\",\n  \"pincode\": \"example\",\n  \"city\": \"example\",\n  \"district\": \"example\",\n  \"state\": \"example\",\n  \"emergency_contact\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Patients partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{id}}/",
+              "query": []
+            },
+            "description": "Opt in from doctors, consultations, prescriptions, or laboratory API views.\n\nFor views that depend on request.user, set clinical_dev_requires_user\nto True to associate the request with a local development account.\nKeep ownership checks in the view's normal queryset and save logic.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "pharmacy",
+      "item": [
+        {
+          "name": "Pharmacy alerts retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/alerts/",
+              "query": []
+            },
+            "description": "pharmacy_alerts_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy dashboard retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/dashboard/",
+              "query": []
+            },
+            "description": "pharmacy_dashboard_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy expired list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/expired/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "pharmacy_expired_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy expiring list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/expiring/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "pharmacy_expiring_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy low stock list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/low-stock/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "pharmacy_low_stock_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy medicines stock create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/medicines/{{id}}/stock/",
+              "query": []
+            },
+            "description": "pharmacy_medicines_stock_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"restock\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy prescriptions list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/prescriptions/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "* `pending` - Pending\n* `dispensed` - Dispensed\n* `cancelled` - Cancelled",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Read-only list of doctor prescriptions for pharmacist review."
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy prescriptions retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/prescriptions/{{id}}/",
+              "query": []
+            },
+            "description": "Read-only prescription detail view; pharmacists cannot modify prescriptions."
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy prescriptions dispense create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/prescriptions/{{id}}/dispense/",
+              "query": []
+            },
+            "description": "pharmacy_prescriptions_dispense_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy prescriptions pending list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/prescriptions/pending/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Read-only list of pending prescriptions awaiting pharmacist dispensing."
+          },
+          "response": []
+        },
+        {
+          "name": "Pharmacy stock transactions list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/pharmacy/stock-transactions/",
+              "query": [
+                {
+                  "key": "medicine",
+                  "value": "{{medicine}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "pharmacist",
+                  "value": "{{pharmacist}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "transaction_type",
+                  "value": "{{transaction_type}}",
+                  "description": "* `RESTOCK` - Restock\n* `DEDUCT` - Deduct\n* `DISPENSE` - Dispense\n* `ADJUSTMENT` - Adjustment\n* `EXPIRED_REMOVAL` - Expired Removal",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "pharmacy_stock_transactions_list"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "prescriptions",
+      "item": [
+        {
+          "name": "Prescriptions list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prescriptions/",
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{date}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "patient",
+                  "value": "{{patient}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "prescriptions_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Prescriptions retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/prescriptions/{{id}}/",
+              "query": []
+            },
+            "description": "prescriptions_retrieve"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "item": [
+        {
+          "name": "Profile retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/",
+              "query": []
+            },
+            "description": "profile_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Profile update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/",
+              "query": []
+            },
+            "description": "profile_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Profile partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile/",
+              "query": []
+            },
+            "description": "profile_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "queue",
+      "item": [
+        {
+          "name": "Queue today retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/queue/today/",
+              "query": [
+                {
+                  "key": "doctor",
+                  "value": "{{doctor}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Return today's token-ordered appointment queue."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "receptionists",
+      "item": [
+        {
+          "name": "Receptionists list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/receptionists/",
+              "query": [
+                {
+                  "key": "ordering",
+                  "value": "{{ordering}}",
+                  "description": "Which field to use when ordering the results.",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "A page number within the paginated result set.",
+                  "disabled": true
+                },
+                {
+                  "key": "page_size",
+                  "value": "{{page_size}}",
+                  "description": "Number of results to return per page.",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "A search term.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "receptionists_list"
+          },
+          "response": []
+        },
+        {
+          "name": "Receptionists create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/receptionists/",
+              "query": []
+            },
+            "description": "receptionists_create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"email\": \"staff@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Receptionists retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/receptionists/{{id}}/",
+              "query": []
+            },
+            "description": "receptionists_retrieve"
+          },
+          "response": []
+        },
+        {
+          "name": "Receptionists update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/receptionists/{{id}}/",
+              "query": []
+            },
+            "description": "receptionists_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Example\",\n  \"email\": \"staff@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Receptionists partial update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/receptionists/{{id}}/",
+              "query": []
+            },
+            "description": "receptionists_partial_update",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Receptionists destroy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/receptionists/{{id}}/",
+              "query": []
+            },
+            "description": "receptionists_destroy"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "schema",
+      "item": [
+        {
+          "name": "Schema retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/schema/",
+              "query": [
+                {
+                  "key": "format",
+                  "value": "{{format}}",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "lang",
+                  "value": "{{lang}}",
+                  "description": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "OpenApi3 schema for this API. Format can be selected via content negotiation.\n\n- YAML: application/vnd.oai.openapi\n- JSON: application/vnd.oai.openapi+json",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "token",
+      "item": [
+        {
+          "name": "Token create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/token/",
+              "query": []
+            },
+            "description": "Takes a set of user credentials and returns an access and refresh JSON web\ntoken pair to prove the authentication of those credentials.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.test\",\n  \"password\": \"Secure-Test-Password-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); pm.collectionVariables.set('refreshToken', data.refresh); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token refresh create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/token/refresh/",
+              "query": []
+            },
+            "description": "Takes a refresh type JSON web token and returns an access type JSON web\ntoken if the refresh token is valid.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { const data = pm.response.json(); pm.collectionVariables.set('accessToken', data.access); if (data.refresh) pm.collectionVariables.set('refreshToken', data.refresh); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "utils",
+      "item": [
+        {
+          "name": "Utils pincode retrieve",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/utils/pincode/{{pincode}}/",
+              "query": []
+            },
+            "description": "Look up Indian post office locations by six-digit pincode.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

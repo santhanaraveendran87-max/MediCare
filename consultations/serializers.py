@@ -1,7 +1,9 @@
 from rest_framework import serializers
 from django.utils import timezone
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 
+from common.serializers import PersonSummarySerializer
 from .models import Consultation
 
 
@@ -66,8 +68,30 @@ class ConsultationSerializer(serializers.ModelSerializer):
         name = " ".join(part for part in (user.first_name, user.last_name) if part).strip()
         return {"id": user.pk, "name": name or user.email, "email": user.email}
 
+    @extend_schema_field(PersonSummarySerializer)
     def get_patient(self, obj):
         return self._user_details(obj.appointment.patient.user)
 
+    @extend_schema_field(PersonSummarySerializer)
     def get_doctor(self, obj):
         return self._user_details(obj.appointment.doctor.user)
+
+
+class PatientMedicalHistoryEventSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(
+        choices=("appointment", "consultation", "prescription", "laboratory_order"),
+    )
+    id = serializers.IntegerField()
+    date = serializers.DateField()
+    status = serializers.CharField(required=False)
+    symptoms = serializers.CharField(required=False)
+    diagnosis = serializers.CharField(required=False)
+    notes = serializers.CharField(required=False)
+    report_available = serializers.BooleanField(required=False)
+
+
+class PatientMedicalHistoryResponseSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = PatientMedicalHistoryEventSerializer(many=True)

@@ -16,18 +16,15 @@ from departments.models import Department
 from doctors.models import Doctor
 from patients.models import PatientProfile
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from .models import AuditLog, Permission, Role, User
-from .permissions import HasRolePermission
+from .permissions import HasPermission, HasRolePermission
 from .role_permissions import DEFAULT_ROLE_PERMISSIONS
 
 
 class PermissionProbeView(APIView):
-    permission_classes = [HasRolePermission]
-    required_permissions = {
-        "GET": ("departments", "read"),
-    }
+    permission_classes = [HasPermission("departments.read")]
 
     def get(self, request):
         return Response({"ok": True})
@@ -40,6 +37,7 @@ class SeedRolesPermissionTests(APITestCase):
 
         for role_name, expected_permissions in DEFAULT_ROLE_PERMISSIONS.items():
             role = Role.objects.get(name=role_name)
+            self.assertTrue(role.is_system)
             actual_permissions = set(
                 role.permissions.values_list("module", "action")
             )
@@ -464,6 +462,72 @@ class MemberOneAdminAPITests(APITestCase):
                 object_id=str(role_id),
             ).exists()
         )
+        self.assertIn(
+            "permissions_removed",
+            AuditLog.objects.get(
+                action="role_updated",
+                object_id=str(role_id),
+            ).changes,
+        )
+        assign_permissions = self.client.post(
+            reverse("admin-role-permissions", kwargs={"pk": role_id}),
+            {"permissions": [permission.pk]},
+            format="json",
+        )
+        self.assertEqual(assign_permissions.status_code, status.HTTP_200_OK)
+        self.assertTrue(role.permissions.filter(pk=permission.pk).exists())
+        self.assertTrue(
+            AuditLog.objects.filter(
+                action="role_permissions_updated",
+                object_id=str(role_id),
+            ).exists()
+        )
+
+    def test_system_role_cannot_be_deleted_and_user_aliases_are_audited(self):
+        call_command("seed_roles", verbosity=0)
+        admin_role = Role.objects.get(name="Admin")
+        deletion = self.client.delete(
+            reverse("admin-role-detail", kwargs={"pk": admin_role.pk}),
+        )
+        self.assertEqual(deletion.status_code, status.HTTP_403_FORBIDDEN)
+        admin_role.refresh_from_db()
+        self.assertTrue(admin_role.is_active)
+
+        receptionist_role = Role.objects.get(name="Receptionist")
+        doctor_role = Role.objects.get(name="Doctor")
+        staff = User.objects.create_user(
+            email="user-alias-staff@example.test",
+            password="User-Alias-Password-2026!",
+            first_name="Alias",
+            last_name="Staff",
+            role=receptionist_role,
+        )
+        role_update = self.client.patch(
+            reverse("admin-user-role-update", kwargs={"pk": staff.pk}),
+            {"role": doctor_role.pk},
+            format="json",
+        )
+        self.assertEqual(role_update.status_code, status.HTTP_200_OK)
+        status_update = self.client.patch(
+            reverse("admin-user-status-update", kwargs={"pk": staff.pk}),
+            {"is_active": False},
+            format="json",
+        )
+        self.assertEqual(status_update.status_code, status.HTTP_200_OK)
+        self.assertIn(
+            self.patient.pk,
+            [row["id"] for row in self.client.get(reverse("admin-user-list")).data["results"]],
+        )
+        staff.refresh_from_db()
+        self.assertEqual(staff.role, doctor_role)
+        self.assertFalse(staff.is_active)
+        self.assertTrue(
+            AuditLog.objects.filter(
+                action="staff_role_updated",
+                object_id=str(staff.pk),
+                changes={"role": {"from": receptionist_role.pk, "to": doctor_role.pk}},
+            ).exists()
+        )
 
     def test_admin_can_create_staff_and_deactivate_without_hard_delete(self):
         staff_role = Role.objects.create(name="Receptionist")
@@ -719,7 +783,7 @@ class AuthenticationAPITests(APITestCase):
         self.assertEqual(approval.status_code, status.HTTP_200_OK)
         pending_user.refresh_from_db()
         self.assertTrue(pending_user.is_active)
-        self.assertTrue(pending_user.is_staff)
+        self.assertFalse(pending_user.is_staff)
         self.assertTrue(pending_user.doctor_profile.is_available)
         self.assertEqual(
             pending_user.registration_status,
@@ -736,6 +800,32 @@ class AuthenticationAPITests(APITestCase):
             format="json",
         )
         self.assertEqual(approved_login.status_code, status.HTTP_200_OK)
+
+    def test_admin_can_login_without_staff_registration_approval(self):
+        admin_role = Role.objects.create(name="Admin", is_active=True)
+        admin = User.objects.create_user(
+            email="direct-admin@example.test",
+            password="Direct-Admin-Password-2026!",
+            first_name="Direct",
+            last_name="Admin",
+            role=admin_role,
+            is_staff=True,
+        )
+
+        response = self.client.post(
+            reverse("auth-login-admin"),
+            {
+                "email": admin.email,
+                "password": "Direct-Admin-Password-2026!",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            AccessToken(response.data["access"])["user_id"],
+            str(admin.pk),
+        )
 
     def test_staff_self_registration_cannot_choose_admin_role(self):
         Role.objects.create(name="Pharmacist", is_active=True)
@@ -826,7 +916,22 @@ class AuthenticationAPITests(APITestCase):
             last_name="Staff",
             role=pharmacist_role,
         )
-        self.client.force_authenticate(user=pharmacist)
+        login = self.client.post(
+            reverse("auth-login-pharmacist"),
+            {
+                "email": pharmacist.email,
+                "password": "Pharmacist-Duty-Password-2026!",
+            },
+            format="json",
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            AccessToken(login.data["access"])["user_id"],
+            str(pharmacist.pk),
+        )
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {login.data['access']}",
+        )
 
         pharmacy_access = self.client.get(reverse("medicine-list-create"))
         admin_access = self.client.get(reverse("admin-dashboard"))
@@ -876,12 +981,16 @@ class AuthenticationAPITests(APITestCase):
     def test_profile_update_and_password_change(self):
         self.client.force_authenticate(user=self.user)
         profile = self.client.patch(
-            reverse("auth-profile"),
+            reverse("profile"),
             {"first_name": "Updated", "phone": "9876543210"},
             format="json",
         )
         self.assertEqual(profile.status_code, status.HTTP_200_OK)
         self.assertEqual(profile.data["first_name"], "Updated")
+        self.assertEqual(
+            self.client.get(reverse("auth-profile")).status_code,
+            status.HTTP_200_OK,
+        )
 
         password = self.client.post(
             reverse("auth-change-password"),

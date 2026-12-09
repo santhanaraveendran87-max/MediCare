@@ -510,6 +510,39 @@ class BillingAPITests(APITestCase):
         self.assertEqual(response.data["status"], Invoice.Status.ISSUED)
         self.assertEqual(len(response.data["items"]), 3)
 
+    def test_appointment_invoice_endpoint_uses_appointment_from_path(self):
+        response = self.client.post(
+            reverse(
+                "appointment-invoice-create",
+                kwargs={"appointment_id": self.appointment.pk},
+            ),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["patient"], self.patient.pk)
+        self.assertEqual(response.data["appointment"], self.appointment.pk)
+        self.assertEqual(response.data["amount"], "500.00")
+
+        payment = self.client.post(
+            reverse("invoice-pay-api", kwargs={"pk": response.data["id"]}),
+            {"payment_method": Payment.Method.CASH},
+            format="json",
+        )
+        self.assertEqual(payment.status_code, status.HTTP_201_CREATED)
+        invoice_list = self.client.get(reverse("invoice-list"))
+        self.assertEqual(invoice_list.status_code, status.HTTP_200_OK)
+        self.assertEqual(invoice_list.data["count"], 1)
+        filtered = self.client.get(
+            reverse("invoice-list"),
+            {
+                "payment_method": Payment.Method.CASH,
+                "date_from": timezone.localdate().isoformat(),
+            },
+        )
+        self.assertEqual(filtered.data["count"], 1)
+
     def test_generate_invoice_rejects_server_managed_fields_and_patient_mismatch(self):
         protected = self.client.post(
             reverse("billing-invoice-list-create"),

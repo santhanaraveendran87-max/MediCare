@@ -2,6 +2,7 @@ from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from drf_spectacular.utils import extend_schema
 
 from accounts.permissions import HasRolePermission
 from appointments.models import Appointment
@@ -10,7 +11,11 @@ from laboratory.models import LabOrder
 from prescriptions.models import ClinicalPrescription
 
 from .models import Consultation
-from .serializers import ConsultationInputSerializer, ConsultationSerializer
+from .serializers import (
+    ConsultationInputSerializer,
+    ConsultationSerializer,
+    PatientMedicalHistoryResponseSerializer,
+)
 from .services import complete_consultation, create_consultation, update_consultation
 
 
@@ -18,6 +23,10 @@ class ConsultationCreateAPIView(APIView):
     permission_classes = [IsAuthenticated, HasRolePermission]
     required_permissions = {"POST": ("consultations", "create")}
 
+    @extend_schema(
+        request=ConsultationInputSerializer,
+        responses={201: ConsultationSerializer},
+    )
     def post(self, request, appointment_id):
         serializer = ConsultationInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -56,6 +65,7 @@ class ConsultationCompleteAPIView(APIView):
     permission_classes = [IsAuthenticated, HasRolePermission]
     required_permissions = {"POST": ("consultations", "complete")}
 
+    @extend_schema(request=None, responses=ConsultationSerializer)
     def post(self, request, pk):
         consultation = complete_consultation(consultation_id=pk, actor=request.user)
         return Response(ConsultationSerializer(consultation).data)
@@ -65,6 +75,7 @@ class PatientMedicalHistoryAPIView(APIView):
     permission_classes = [IsAuthenticated, HasRolePermission]
     required_permissions = {"GET": ("consultations", "history_view")}
 
+    @extend_schema(responses=PatientMedicalHistoryResponseSerializer)
     def get(self, request, patient_id):
         patient_profile = getattr(request.user, "patient_profile", None)
         doctor_profile = getattr(request.user, "doctor_profile", None)

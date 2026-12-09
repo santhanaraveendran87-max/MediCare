@@ -16,6 +16,7 @@ class Notification(models.Model):
         )
         INVOICE_CREATED = "invoice_created", "Invoice created"
         PAYMENT_RECEIVED = "payment_received", "Payment received"
+        LAB_REPORT_READY = "lab_report_ready", "Lab report ready"
         GENERAL = "general", "General"
 
     recipient = models.ForeignKey(
@@ -46,6 +47,13 @@ class Notification(models.Model):
         blank=True,
         related_name="notifications",
     )
+    related_lab_order = models.ForeignKey(
+        "laboratory.LabOrder",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notifications",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -54,6 +62,13 @@ class Notification(models.Model):
             models.Index(
                 fields=["recipient", "is_read", "-created_at"],
                 name="notif_recipient_read_idx",
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recipient", "related_lab_order", "notification_type"],
+                condition=models.Q(related_lab_order__isnull=False),
+                name="unique_lab_order_notification",
             ),
         ]
 

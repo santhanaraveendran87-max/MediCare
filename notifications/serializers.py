@@ -15,6 +15,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             "read_at",
             "related_appointment",
             "related_invoice",
+            "related_lab_order",
             "created_at",
         ]
         read_only_fields = fields

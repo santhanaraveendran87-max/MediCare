@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.core.exceptions import PermissionDenied
 
 from .admin_utils import AuditAdminMixin
 from .models import User, Role, Permission, AuditLog
@@ -54,10 +55,20 @@ class UserAdmin(AuditAdminMixin, BaseUserAdmin):
 
 @admin.register(Role)
 class RoleAdmin(AuditAdminMixin, admin.ModelAdmin):
-    list_display = ("name", "is_active", "created_at")
+    list_display = ("name", "is_active", "is_system", "created_at")
     list_filter = ("is_active",)
     search_fields = ("name", "description")
     filter_horizontal = ("permissions",)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.is_system:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        if queryset.filter(is_system=True).exists():
+            raise PermissionDenied("System roles cannot be deleted.")
+        return super().delete_queryset(request, queryset)
 
 
 @admin.register(Permission)
@@ -78,6 +89,7 @@ class AuditLogAdmin(admin.ModelAdmin):
         "model_name",
         "object_id",
         "description",
+        "changes",
         "ip_address",
         "created_at",
     )

@@ -76,12 +76,7 @@ class NotificationMarkReadAPIView(NotificationDevModeMixin, APIView):
     permission_classes = [IsActiveUser]
     serializer_class = NotificationSerializer
 
-    @extend_schema(
-        request=None,
-        responses={200: NotificationSerializer},
-        description="Mark a single notification belonging to the user as read.",
-    )
-    def post(self, request, pk):
+    def _mark_read(self, request, pk):
         notification = get_object_or_404(
             Notification,
             pk=pk,
@@ -92,6 +87,22 @@ class NotificationMarkReadAPIView(NotificationDevModeMixin, APIView):
             NotificationSerializer(updated).data,
             status=status.HTTP_200_OK,
         )
+
+    @extend_schema(
+        request=None,
+        responses={200: NotificationSerializer},
+        description="Mark a single notification belonging to the user as read.",
+    )
+    def post(self, request, pk):
+        return self._mark_read(request, pk)
+
+    @extend_schema(
+        request=None,
+        responses={200: NotificationSerializer},
+        description="Mark a single notification belonging to the user as read.",
+    )
+    def patch(self, request, pk):
+        return self._mark_read(request, pk)
 
 
 class NotificationMarkAllReadAPIView(NotificationDevModeMixin, APIView):

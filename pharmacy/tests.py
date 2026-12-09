@@ -50,6 +50,7 @@ class PharmacyModuleTests(APITestCase):
         )
         self.low_stock_med = Medicine.objects.create(
             name="Amoxicillin 250mg",
+            generic_name="Amoxicillin",
             manufacturer="BioCare",
             batch_number="AMX-002",
             price="12.50",
@@ -151,6 +152,25 @@ class PharmacyModuleTests(APITestCase):
         self.assertEqual(alerts_resp.data["summary"]["low_stock_count"], 1)
         self.assertEqual(alerts_resp.data["summary"]["expiring_soon_count"], 1)
         self.assertEqual(alerts_resp.data["summary"]["expired_count"], 1)
+        dashboard_resp = self.client.get(reverse("pharmacist-dashboard"))
+        self.assertEqual(dashboard_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(dashboard_resp.data["summary"]["low_stock_count"], 1)
+
+    def test_medicine_search_low_stock_and_expiry_filters(self):
+        self.client.force_authenticate(user=self.pharmacist)
+        response = self.client.get(
+            reverse("medicine-list-create"),
+            {
+                "search": "amoxicillin",
+                "low_stock": "true",
+                "expiry_before": (
+                    timezone.localdate() + timedelta(days=30)
+                ).isoformat(),
+            },
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], self.low_stock_med.pk)
 
     def test_pharmacist_cannot_create_or_modify_prescriptions(self):
         rx = Prescription.objects.create(

@@ -7,10 +7,14 @@ from .admin_views import (
     AdminPermissionListCreateView,
     AdminRoleDetailView,
     AdminRoleListCreateView,
+    AdminRolePermissionsView,
     AdminPendingStaffRegistrationListView,
     AdminStaffRegistrationActionView,
     AdminStaffDetailView,
     AdminStaffListCreateView,
+    AdminUserListView,
+    AdminUserRoleUpdateView,
+    AdminUserStatusUpdateView,
 )
 
 
@@ -21,6 +25,11 @@ urlpatterns = [
         "roles/<int:pk>/",
         AdminRoleDetailView.as_view(),
         name="admin-role-detail",
+    ),
+    path(
+        "roles/<int:pk>/permissions/",
+        AdminRolePermissionsView.as_view(),
+        name="admin-role-permissions",
     ),
     path(
         "permissions/",
@@ -37,6 +46,17 @@ urlpatterns = [
         "staff/<int:pk>/",
         AdminStaffDetailView.as_view(),
         name="admin-staff-detail",
+    ),
+    path("users/", AdminUserListView.as_view(), name="admin-user-list"),
+    path(
+        "users/<int:pk>/role/",
+        AdminUserRoleUpdateView.as_view(),
+        name="admin-user-role-update",
+    ),
+    path(
+        "users/<int:pk>/status/",
+        AdminUserStatusUpdateView.as_view(),
+        name="admin-user-status-update",
     ),
     path(
         "staff-registrations/",

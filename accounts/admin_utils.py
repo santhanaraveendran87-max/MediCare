@@ -21,6 +21,7 @@ class AuditAdminMixin:
             instance=obj,
             request=request,
             description=details,
+            changes={"updated_fields": changed_fields},
         )
 
     def delete_model(self, request, obj):
@@ -29,6 +30,7 @@ class AuditAdminMixin:
             action="admin_delete",
             instance=obj,
             request=request,
+            changes={"deleted": True},
         )
         super().delete_model(request, obj)
 
@@ -39,5 +41,6 @@ class AuditAdminMixin:
                 action="admin_delete",
                 instance=obj,
                 request=request,
+                changes={"deleted": True},
             )
         super().delete_queryset(request, queryset)

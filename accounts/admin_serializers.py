@@ -6,10 +6,19 @@ from accounts.models import AuditLog, Permission, Role, User
 
 
 class PermissionSerializer(serializers.ModelSerializer):
+    codename = serializers.SerializerMethodField()
+    name = serializers.SerializerMethodField()
+
     class Meta:
         model = Permission
-        fields = ("id", "module", "action", "description")
-        read_only_fields = ("id",)
+        fields = ("id", "codename", "name", "module", "action", "description")
+        read_only_fields = ("id", "codename", "name")
+
+    def get_codename(self, permission) -> str:
+        return f"{permission.module}.{permission.action}"
+
+    def get_name(self, permission) -> str:
+        return permission.description or f"{permission.module}.{permission.action}"
 
     def validate(self, attrs):
         module = attrs.get("module", getattr(self.instance, "module", ""))
@@ -48,11 +57,12 @@ class RoleSerializer(serializers.ModelSerializer):
             "name",
             "description",
             "is_active",
+            "is_system",
             "permissions",
             "permission_details",
             "created_at",
         )
-        read_only_fields = ("id", "created_at")
+        read_only_fields = ("id", "is_system", "created_at")
 
     def validate_name(self, value):
         value = value.strip()
@@ -272,6 +282,7 @@ class AdminDashboardResponseSerializer(serializers.Serializer):
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
+    timestamp = serializers.DateTimeField(source="created_at", read_only=True)
     user_email = serializers.EmailField(
         source="user.email",
         read_only=True,
@@ -288,8 +299,52 @@ class AuditLogSerializer(serializers.ModelSerializer):
             "model_name",
             "object_id",
             "description",
+            "changes",
             "ip_address",
             "created_at",
+            "timestamp",
+        )
+        read_only_fields = fields
+
+
+class RolePermissionsSerializer(serializers.Serializer):
+    permissions = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Permission.objects.all(),
+    )
+
+
+class AdminUserRoleSerializer(serializers.Serializer):
+    role = serializers.PrimaryKeyRelatedField(
+        queryset=Role.objects.filter(is_active=True),
+    )
+
+
+class AdminUserStatusSerializer(serializers.Serializer):
+    is_active = serializers.BooleanField()
+
+
+class AdminUserListSerializer(serializers.ModelSerializer):
+    role_name = serializers.CharField(
+        source="role.name",
+        read_only=True,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "phone",
+            "role",
+            "role_name",
+            "is_active",
+            "is_staff",
+            "registration_status",
+            "date_joined",
         )
         read_only_fields = fields
 

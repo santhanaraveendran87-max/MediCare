@@ -35,6 +35,16 @@ urlpatterns = [
     path("pharmacy/expiring/", ExpiringMedicineView.as_view(), name="expiring-medicines"),
     path("pharmacy/expired/", ExpiredMedicineView.as_view(), name="expired-medicines"),
     path("pharmacy/alerts/", PharmacyAlertsSummaryView.as_view(), name="pharmacy-alerts"),
+    path(
+        "pharmacy/dashboard/",
+        PharmacyAlertsSummaryView.as_view(),
+        name="pharmacist-dashboard",
+    ),
+    path(
+        "dashboard/pharmacist/",
+        PharmacyAlertsSummaryView.as_view(),
+        name="dashboard-pharmacist",
+    ),
 
     # Pharmacist prescription review & dispensing (read-only + dispense)
     path(

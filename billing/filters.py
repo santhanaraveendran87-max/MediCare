@@ -13,6 +13,10 @@ class InvoiceFilter(django_filters.FilterSet):
         field_name="issued_at__date",
         lookup_expr="lte",
     )
+    payment_method = django_filters.CharFilter(
+        field_name="payments__payment_method",
+        lookup_expr="iexact",
+    )
 
     class Meta:
         model = Invoice

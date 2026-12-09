@@ -1,3 +1,4 @@
+import django_filters
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -11,9 +12,13 @@ from drf_spectacular.utils import extend_schema
 from accounts.admin_serializers import (
     AdminDashboardResponseSerializer,
     AdminDashboardQuerySerializer,
+    AdminUserListSerializer,
     AuditLogSerializer,
+    AdminUserRoleSerializer,
+    AdminUserStatusSerializer,
     PermissionSerializer,
     RoleSerializer,
+    RolePermissionsSerializer,
     StaffSerializer,
     StaffRegistrationReviewSerializer,
 )
@@ -21,6 +26,31 @@ from accounts.models import AuditLog, Permission, Role, User
 from accounts.permissions import IsAdminStaff
 from accounts.services.audit import log_audit_event
 from .services.dashboard import get_admin_dashboard
+
+
+class AuditLogFilter(django_filters.FilterSet):
+    created_from = django_filters.DateFilter(
+        field_name="created_at__date",
+        lookup_expr="gte",
+    )
+    created_to = django_filters.DateFilter(
+        field_name="created_at__date",
+        lookup_expr="lte",
+    )
+
+    class Meta:
+        model = AuditLog
+        fields = ("action", "model_name", "user")
+
+
+def _audit_value(value):
+    if hasattr(value, "pk"):
+        return value.pk
+    if isinstance(value, (list, tuple, set)):
+        return [_audit_value(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
 
 
 class AdminRoleListCreateView(generics.ListCreateAPIView):
@@ -35,6 +65,11 @@ class AdminRoleListCreateView(generics.ListCreateAPIView):
             action="role_created",
             instance=role,
             request=self.request,
+            changes={
+                "name": role.name,
+                "description": role.description,
+                "is_active": role.is_active,
+            },
         )
 
 
@@ -45,6 +80,11 @@ class AdminRoleDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def perform_update(self, serializer):
         role = serializer.instance
+        previous_values = {
+            "name": role.name,
+            "description": role.description,
+            "is_active": role.is_active,
+        }
         previous = set(
             role.permissions.values_list("module", "action")
         )
@@ -59,15 +99,29 @@ class AdminRoleDetailView(generics.RetrieveUpdateDestroyAPIView):
             details.append(f"Added permissions: {added}")
         if removed:
             details.append(f"Removed permissions: {removed}")
+        changes = {
+            "permissions_added": [f"{module}.{action}" for module, action in added],
+            "permissions_removed": [f"{module}.{action}" for module, action in removed],
+            "updated_fields": sorted(serializer.validated_data.keys()),
+        }
+        for field in ("name", "description", "is_active"):
+            if field in serializer.validated_data:
+                changes[field] = {
+                    "from": previous_values[field],
+                    "to": getattr(updated_role, field),
+                }
         log_audit_event(
             actor=self.request.user,
             action="role_updated",
             instance=updated_role,
             request=self.request,
             description="; ".join(details),
+            changes=changes,
         )
 
     def perform_destroy(self, instance):
+        if instance.is_system:
+            raise PermissionDenied("System roles cannot be deleted.")
         if (
             self.request.user.role_id == instance.pk
             and not self.request.user.is_superuser
@@ -80,7 +134,34 @@ class AdminRoleDetailView(generics.RetrieveUpdateDestroyAPIView):
             action="role_deactivated",
             instance=instance,
             request=self.request,
+            changes={"is_active": {"from": True, "to": False}},
         )
+
+
+class AdminRolePermissionsView(APIView):
+    permission_classes = [IsAuthenticated, IsAdminStaff]
+
+    @extend_schema(request=RolePermissionsSerializer, responses=RoleSerializer)
+    def post(self, request, pk):
+        role = get_object_or_404(Role.objects.prefetch_related("permissions"), pk=pk)
+        serializer = RolePermissionsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        previous = set(role.permissions.values_list("module", "action"))
+        role.permissions.set(serializer.validated_data["permissions"])
+        current = set(role.permissions.values_list("module", "action"))
+        added = sorted(current - previous)
+        removed = sorted(previous - current)
+        log_audit_event(
+            actor=request.user,
+            action="role_permissions_updated",
+            instance=role,
+            request=request,
+            changes={
+                "permissions_added": [f"{module}.{action}" for module, action in added],
+                "permissions_removed": [f"{module}.{action}" for module, action in removed],
+            },
+        )
+        return Response(RoleSerializer(role).data)
 
 
 class AdminPermissionListCreateView(generics.ListCreateAPIView):
@@ -95,6 +176,11 @@ class AdminPermissionListCreateView(generics.ListCreateAPIView):
             action="permission_created",
             instance=permission,
             request=self.request,
+            changes={
+                "module": permission.module,
+                "action": permission.action,
+                "description": permission.description,
+            },
         )
 
 
@@ -104,12 +190,23 @@ class AdminPermissionDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Permission.objects.all()
 
     def perform_update(self, serializer):
+        previous = {
+            field: getattr(serializer.instance, field)
+            for field in serializer.validated_data
+        }
         permission = serializer.save()
         log_audit_event(
             actor=self.request.user,
             action="permission_updated",
             instance=permission,
             request=self.request,
+            changes={
+                field: {
+                    "from": _audit_value(previous[field]),
+                    "to": _audit_value(value),
+                }
+                for field, value in serializer.validated_data.items()
+            },
         )
 
     def perform_destroy(self, instance):
@@ -118,6 +215,11 @@ class AdminPermissionDetailView(generics.RetrieveUpdateDestroyAPIView):
             action="permission_deleted",
             instance=instance,
             request=self.request,
+            changes={
+                "module": instance.module,
+                "action": instance.action,
+                "description": instance.description,
+            },
         )
         instance.delete()
 
@@ -142,7 +244,18 @@ class AdminStaffListCreateView(generics.ListCreateAPIView):
             action="staff_created",
             instance=user,
             request=self.request,
+            changes={
+                "email": user.email,
+                "role": user.role_id,
+                "is_active": user.is_active,
+            },
         )
+
+
+class AdminUserListView(generics.ListAPIView):
+    serializer_class = AdminUserListSerializer
+    permission_classes = [IsAuthenticated, IsAdminStaff]
+    queryset = User.objects.exclude(is_superuser=True).select_related("role").order_by("id")
 
 
 class AdminStaffDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -158,6 +271,11 @@ class AdminStaffDetailView(generics.RetrieveUpdateDestroyAPIView):
         )
 
     def perform_update(self, serializer):
+        previous = {
+            field: getattr(serializer.instance, field)
+            for field in serializer.validated_data
+            if field != "password"
+        }
         user = serializer.save()
         fields = sorted(
             field
@@ -170,6 +288,14 @@ class AdminStaffDetailView(generics.RetrieveUpdateDestroyAPIView):
             instance=user,
             request=self.request,
             description=f"Updated staff fields: {', '.join(fields)}",
+            changes={
+                field: {
+                    "from": _audit_value(previous[field]),
+                    "to": _audit_value(value),
+                }
+                for field, value in serializer.validated_data.items()
+                if field != "password"
+            },
         )
 
     def perform_destroy(self, instance):
@@ -180,7 +306,66 @@ class AdminStaffDetailView(generics.RetrieveUpdateDestroyAPIView):
             action="staff_deactivated",
             instance=instance,
             request=self.request,
+            changes={"is_active": {"from": True, "to": False}},
         )
+
+
+class AdminUserRoleUpdateView(APIView):
+    permission_classes = [IsAuthenticated, IsAdminStaff]
+
+    @extend_schema(request=AdminUserRoleSerializer, responses=StaffSerializer)
+    def patch(self, request, pk):
+        user = get_object_or_404(
+            User.objects
+            .exclude(is_superuser=True)
+            .select_related("role"),
+            pk=pk,
+        )
+        serializer = AdminUserRoleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        role = serializer.validated_data["role"]
+        if user.pk == request.user.pk and role.pk != user.role_id:
+            raise PermissionDenied("You cannot change your own role.")
+        previous_role_id = user.role_id
+        user.role = role
+        user.save(update_fields=["role"])
+        log_audit_event(
+            actor=request.user,
+            action="staff_role_updated",
+            instance=user,
+            request=request,
+            changes={"role": {"from": previous_role_id, "to": role.pk}},
+        )
+        return Response(StaffSerializer(user).data)
+
+
+class AdminUserStatusUpdateView(APIView):
+    permission_classes = [IsAuthenticated, IsAdminStaff]
+
+    @extend_schema(request=AdminUserStatusSerializer, responses=StaffSerializer)
+    def patch(self, request, pk):
+        user = get_object_or_404(
+            User.objects
+            .exclude(is_superuser=True)
+            .select_related("role"),
+            pk=pk,
+        )
+        serializer = AdminUserStatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        is_active = serializer.validated_data["is_active"]
+        if user.pk == request.user.pk and not is_active:
+            raise PermissionDenied("You cannot deactivate your own account.")
+        previous_status = user.is_active
+        user.is_active = is_active
+        user.save(update_fields=["is_active"])
+        log_audit_event(
+            actor=request.user,
+            action="staff_status_updated",
+            instance=user,
+            request=request,
+            changes={"is_active": {"from": previous_status, "to": is_active}},
+        )
+        return Response(StaffSerializer(user).data)
 
 
 class AdminPendingStaffRegistrationListView(generics.ListAPIView):
@@ -238,7 +423,7 @@ class AdminStaffRegistrationActionView(APIView):
                     User.RegistrationStatus.APPROVED
                 )
                 registration.is_active = True
-                registration.is_staff = True
+                registration.is_staff = False
                 if registration.role.name.casefold() == "doctor":
                     registration.doctor_profile.is_available = True
                     registration.doctor_profile.save(
@@ -250,6 +435,7 @@ class AdminStaffRegistrationActionView(APIView):
                     User.RegistrationStatus.REJECTED
                 )
                 registration.is_active = False
+                registration.is_staff = False
                 action = "staff_registration_rejected"
             else:
                 raise PermissionDenied("Unsupported registration decision.")
@@ -274,6 +460,10 @@ class AdminStaffRegistrationActionView(APIView):
                     f"{registration.role.name} self-registration was "
                     f"{decision_description}."
                 ),
+                changes={
+                    "registration_status": registration.registration_status,
+                    "is_active": registration.is_active,
+                },
             )
         return Response(StaffRegistrationReviewSerializer(registration).data)
 
@@ -287,7 +477,7 @@ class AdminAuditLogListView(generics.ListAPIView):
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    filterset_fields = ("action", "model_name", "user")
+    filterset_class = AuditLogFilter
     search_fields = ("action", "model_name", "object_id", "description")
     ordering_fields = ("created_at", "action", "model_name")
     ordering = ("-created_at",)

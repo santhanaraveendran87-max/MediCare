@@ -1,6 +1,7 @@
 from datetime import date, time, timedelta
 from decimal import Decimal
 
+from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -9,9 +10,11 @@ from rest_framework.test import APITestCase
 
 from accounts.models import Permission, Role, User
 from doctors.models import Doctor, DoctorSchedule
+from departments.models import Department
 from patients.models import PatientProfile
 
 from .models import Notification
+from .services import notify_receptionists
 
 
 def add_permissions(role, *items):
@@ -23,7 +26,11 @@ def add_permissions(role, *items):
         role.permissions.add(permission)
 
 
-@override_settings(DEBUG=False, RECEPTIONIST_API_TEST_MODE=False)
+@override_settings(
+    DEBUG=False,
+    RECEPTIONIST_API_TEST_MODE=False,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
 class NotificationAPITests(APITestCase):
     def setUp(self):
         self.receptionist_role = Role.objects.create(name="Receptionist")
@@ -79,6 +86,7 @@ class NotificationAPITests(APITestCase):
         )
         self.doctor = Doctor.objects.create(
             user=self.doctor_user,
+            department=Department.objects.create(name="Notification Department"),
             specialization="Cardiology",
             qualification="MD",
             experience_years=7,
@@ -95,25 +103,29 @@ class NotificationAPITests(APITestCase):
 
     def test_booking_and_billing_create_notifications_and_support_read_flows(self):
         self.client.force_authenticate(user=self.patient_user)
-        booking = self.client.post(
-            reverse("appointment-list-create"),
-            {
-                "doctor": self.doctor.pk,
-                "date": self.future_date.isoformat(),
-                "start_time": "09:00:00",
-                "reason": "Routine check",
-            },
-            format="json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            booking = self.client.post(
+                reverse("appointment-list-create"),
+                {
+                    "doctor": self.doctor.pk,
+                    "date": self.future_date.isoformat(),
+                    "start_time": "09:00:00",
+                    "reason": "Routine check",
+                },
+                format="json",
+            )
         self.assertEqual(booking.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(mail.outbox), 3)
 
         self.client.force_authenticate(user=self.receptionist)
-        invoice = self.client.post(
-            reverse("billing-invoice-list-create"),
-            {"appointment": booking.data["id"]},
-            format="json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            invoice = self.client.post(
+                reverse("billing-invoice-list-create"),
+                {"appointment": booking.data["id"]},
+                format="json",
+            )
         self.assertEqual(invoice.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(mail.outbox), 6)
 
         unread = self.client.get(reverse("notification-unread-count"))
         self.assertEqual(unread.status_code, status.HTTP_200_OK)
@@ -124,7 +136,7 @@ class NotificationAPITests(APITestCase):
         self.assertEqual(listed.data["count"], 2)
         first_id = listed.data["results"][0]["id"]
 
-        mark_one = self.client.post(
+        mark_one = self.client.patch(
             reverse("notification-mark-read", args=[first_id]),
         )
         self.assertEqual(mark_one.status_code, status.HTTP_200_OK)
@@ -140,7 +152,7 @@ class NotificationAPITests(APITestCase):
         )
         self.assertEqual(unread_filter.data["count"], 1)
 
-        mark_all = self.client.post(reverse("notification-mark-all-read"))
+        mark_all = self.client.post(reverse("notifications-read-all"))
         self.assertEqual(mark_all.status_code, status.HTTP_200_OK)
         self.assertEqual(mark_all.data["updated_count"], 1)
         self.assertEqual(mark_all.data["unread_count"], 0)
@@ -150,6 +162,19 @@ class NotificationAPITests(APITestCase):
             is_read=False,
         ).count()
         self.assertEqual(other_unread, 2)
+
+    def test_bulk_receptionist_notification_emails_are_sent(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            notifications = notify_receptionists(
+                title="Appointment booked",
+                message="A test appointment was booked.",
+                notification_type=Notification.Type.APPOINTMENT_BOOKED,
+            )
+        self.assertEqual(len(notifications), 2)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertTrue(
+            all(message.subject == "Appointment update from MediCare" for message in mail.outbox)
+        )
 
     def test_notifications_are_scoped_and_require_auth(self):
         other_notification = Notification.objects.create(

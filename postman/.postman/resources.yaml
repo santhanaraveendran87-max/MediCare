@@ -1,0 +1,12 @@
+# Use this workspace to collaborate
+workspace:
+  id: 2cd06829-46f8-4358-8a53-eac5837bd3fb
+
+localResources:
+  collections:
+    - ../MediCare_API.postman_collection.json
+    - ../MediCare_Clinical.postman_collection.json
+    - ../MediCare_Member3.postman_collection.json
+    - ../MediCare_Receptionist_Local.postman_collection.json
+  environments:
+    - ../MediCare_Local.postman_environment.json

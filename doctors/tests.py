@@ -7,6 +7,7 @@ from django.test import override_settings
 from django.utils import timezone
 from django.urls import reverse
 from accounts.models import Permission, Role
+from departments.models import Department
 
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -43,6 +44,7 @@ class DoctorManagementTests(APITestCase):
 
         self.doctor = Doctor.objects.create(
             user=self.user,
+            department=Department.objects.create(name="Doctor Test Department"),
             specialization="Cardiology",
             qualification="MBBS, MD",
             experience_years=8,
@@ -96,6 +98,22 @@ class DoctorManagementTests(APITestCase):
         )
 
         self.assertEqual(response.data["count"], 1)
+
+    @override_settings(
+        DEBUG=False,
+        LOCAL_API_TEST_MODE_ENABLED=False,
+        CLINICAL_DEV_MODE=False,
+        DOCTOR_API_TEST_MODE=False,
+    )
+    def test_doctor_directory_and_detail_are_public(self):
+        self.client.force_authenticate(user=None)
+        listing = self.client.get(self.doctor_url)
+        detail = self.client.get(
+            reverse("doctor-detail", args=[self.doctor.pk]),
+        )
+        self.assertEqual(listing.status_code, status.HTTP_200_OK)
+        self.assertEqual(listing.data["count"], 1)
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
 
     # Test doctor profile details
     def test_doctor_detail(self):
@@ -211,6 +229,9 @@ class DoctorManagementTests(APITestCase):
         )
 
         self.assertEqual(response.data["count"], 1)
+        own_schedule = self.client.get(reverse("doctor-own-schedule"))
+        self.assertEqual(own_schedule.status_code, status.HTTP_200_OK)
+        self.assertEqual(own_schedule.data["count"], 1)
 
     # Test invalid working hours
     def test_invalid_schedule_time(self):
@@ -520,6 +541,8 @@ class DoctorManagementTests(APITestCase):
         ))
         while date.weekday() != 0:
             date += timedelta(days=1)
+        if date <= self.future_date:
+            date += timedelta(days=7)
         slots = get_available_slots(self.doctor, date)
         self.assertGreater(len(slots), 0)
 
@@ -535,24 +558,27 @@ class DoctorManagementTests(APITestCase):
 
     @override_settings(DEBUG=False, CLINICAL_DEV_MODE=False)
     def test_dynamic_permission_revocation_and_inactive_role(self):
-        permission = Permission.objects.create(module="doctors", action="view")
+        permission = Permission.objects.create(
+            module="doctors",
+            action="view_schedules",
+        )
         role = self.user.role
         role.permissions.add(permission)
         self.user.is_active = True
         self.user.save()
         self.client.force_authenticate(user=self.user)
 
-        response = self.client.get(self.doctor_url)
+        response = self.client.get(self.schedule_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         role.permissions.clear()
-        response = self.client.get(self.doctor_url)
+        response = self.client.get(self.schedule_url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
         role.permissions.add(permission)
         role.is_active = False
         role.save()
-        response = self.client.get(self.doctor_url)
+        response = self.client.get(self.schedule_url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
 
@@ -575,6 +601,7 @@ class DoctorScopedAuthorizationTests(APITestCase):
         )
         self.owner_doctor = Doctor.objects.create(
             user=self.owner,
+            department=Department.objects.create(name="Scoped Doctor Department"),
             specialization="Cardiology",
             qualification="MBBS",
             experience_years=5,
@@ -582,6 +609,7 @@ class DoctorScopedAuthorizationTests(APITestCase):
         )
         self.other_doctor = Doctor.objects.create(
             user=self.other,
+            department=self.owner_doctor.department,
             specialization="Neurology",
             qualification="MBBS",
             experience_years=5,

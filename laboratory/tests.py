@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
@@ -8,6 +9,8 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 
 from .models import LabOrder, LabTest
+from notifications.models import Notification
+from notifications.services import notify_lab_report_ready
 from consultations.models import Consultation
 from appointments.models import Appointment
 from doctors.models import Doctor
@@ -406,7 +409,14 @@ class LabOrderStatusTransitionTests(SimpleTestCase):
             validate_lab_order_status_transition("Pending", "Cancelled")
 
 
-@override_settings(MEDIA_ROOT="C:/Users/lenovo loq/Downloads/combi1/.test-media")
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    STORAGES={
+        "default": {
+            "BACKEND": "django.core.files.storage.InMemoryStorage",
+        },
+    },
+)
 class LabOrderAPITests(APITestCase):
     def setUp(self):
         self.doctor_role = Role.objects.create(name="Order Doctor")
@@ -579,9 +589,26 @@ class LabOrderAPITests(APITestCase):
             format="multipart",
         )
         self.assertEqual(report_response.status_code, status.HTTP_200_OK)
-        completed = self.client.patch(status_url, {"status": "Completed"}, format="json")
+        with self.captureOnCommitCallbacks(execute=True):
+            completed = self.client.patch(
+                status_url,
+                {"status": "Completed"},
+                format="json",
+            )
         self.assertEqual(completed.status_code, status.HTTP_200_OK)
         self.assertIsNotNone(LabOrder.objects.get(pk=order.pk).completed_at)
+        notification = Notification.objects.get(related_lab_order=order)
+        self.assertEqual(notification.recipient, self.patient_user)
+        self.assertEqual(
+            notification.notification_type,
+            Notification.Type.LAB_REPORT_READY,
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.patient_user.email])
+        duplicate = notify_lab_report_ready(lab_order=order)
+        self.assertEqual(duplicate.pk, notification.pk)
+        self.assertEqual(Notification.objects.filter(related_lab_order=order).count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
         reopened = self.client.patch(status_url, {"status": "Pending"}, format="json")
         self.assertEqual(reopened.status_code, status.HTTP_400_BAD_REQUEST)
 

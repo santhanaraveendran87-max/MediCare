@@ -3,7 +3,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 
 from appointments.models import Appointment
 from notifications.models import Notification
-from notifications.services import notify_receptionists
+from notifications.services import create_notification, notify_receptionists
 from .audit import log_appointment_action
 from .common import AppointmentConflict, cancellation_deadline
 from appointments.permissions import has_role_permission, is_active_user
@@ -48,6 +48,16 @@ def cancel_appointment(*, appointment_id, actor):
                 message=(
                     f"Appointment for {patient_name} on {appointment.date} "
                     f"at {appointment.start_time} was cancelled."
+                ),
+                notification_type=Notification.Type.APPOINTMENT_CANCELLED,
+                related_appointment=appointment,
+            )
+            create_notification(
+                recipient=appointment.patient.user,
+                title="Appointment cancelled",
+                message=(
+                    f"Your appointment on {appointment.date} at "
+                    f"{appointment.start_time} was cancelled."
                 ),
                 notification_type=Notification.Type.APPOINTMENT_CANCELLED,
                 related_appointment=appointment,

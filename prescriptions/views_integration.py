@@ -1,6 +1,7 @@
 from datetime import date
 
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -69,6 +70,10 @@ class ClinicalPrescriptionCreateAPIView(APIView):
     permission_classes = [IsAuthenticated, PrescriptionIntegrationPermission]
     required_permissions = {"POST": ("prescriptions", "create")}
 
+    @extend_schema(
+        request=ClinicalPrescriptionCreateSerializer,
+        responses={201: ClinicalPrescriptionSerializer},
+    )
     def post(self, request, consultation_id):
         input_serializer = ClinicalPrescriptionCreateSerializer(data=request.data)
         input_serializer.is_valid(raise_exception=True)
@@ -126,6 +131,7 @@ class ClinicalPrescriptionDetailAPIView(generics.RetrieveAPIView):
 
 
 class PatientPrescriptionHistoryAPIView(generics.ListAPIView):
+    queryset = ClinicalPrescription.objects.none()
     serializer_class = ClinicalPrescriptionSerializer
     permission_classes = [IsAuthenticated, PrescriptionIntegrationPermission]
     required_permissions = {"GET": ("prescriptions", "view")}

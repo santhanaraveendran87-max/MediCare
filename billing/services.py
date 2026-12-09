@@ -9,7 +9,7 @@ from accounts.services.audit import log_audit_event
 from appointments.models import Appointment
 from laboratory.models import LabTest
 from notifications.models import Notification
-from notifications.services import notify_receptionists
+from notifications.services import create_notification, notify_receptionists
 from patients.models import PatientProfile
 from pharmacy.models import Prescription
 
@@ -497,6 +497,17 @@ def create_invoice(
             related_appointment=appointment_obj,
             related_invoice=invoice,
         )
+        create_notification(
+            recipient=patient_obj.user,
+            title="Invoice issued",
+            message=(
+                f"Invoice {invoice.invoice_number} is available in your "
+                "MediCare account."
+            ),
+            notification_type=Notification.Type.INVOICE_CREATED,
+            related_appointment=appointment_obj,
+            related_invoice=invoice,
+        )
 
     return (
         Invoice.objects.select_related("patient__user", "appointment")
@@ -578,6 +589,18 @@ def record_payment(
                 related_appointment=invoice.appointment,
                 related_invoice=invoice,
             )
+            if invoice.patient_user_id:
+                create_notification(
+                    recipient=invoice.patient_user,
+                    title="Payment received",
+                    message=(
+                        f"Payment for invoice {invoice.invoice_number} was "
+                        "recorded."
+                    ),
+                    notification_type=Notification.Type.PAYMENT_RECEIVED,
+                    related_appointment=invoice.appointment,
+                    related_invoice=invoice,
+                )
             return payment
     except Invoice.DoesNotExist as exc:
         raise NotFound("Invoice not found.") from exc

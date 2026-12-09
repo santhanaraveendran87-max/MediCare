@@ -17,6 +17,7 @@ from accounts.permissions import (
 )
 
 from .models import Medicine, Prescription, StockTransaction
+from .filters import MedicineFilter
 from .serializers import (
     MedicineSerializer,
     PharmacyAlertsSummarySerializer,
@@ -47,8 +48,8 @@ class MedicineListCreateView(generics.ListCreateAPIView):
     serializer_class = MedicineSerializer
     permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ["manufacturer"]
-    search_fields = ["name", "manufacturer", "batch_number", "description"]
+    filterset_class = MedicineFilter
+    search_fields = ["name", "generic_name"]
     ordering_fields = ["id", "name", "price", "stock_quantity", "expiry_date", "created_at"]
 
 

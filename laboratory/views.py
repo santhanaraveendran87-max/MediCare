@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.http import FileResponse
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import OpenApiResponse, OpenApiTypes, extend_schema
 from rest_framework import generics, status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -13,12 +14,14 @@ from django.utils import timezone
 from accounts.permissions import HasRolePermission
 from common.clinical_dev import ClinicalDevModeMixin
 from common.pagination import StandardPagination
+from notifications.services import notify_lab_report_ready
 
 from .filters import LabOrderFilter
 from .models import LabOrder, LabTest
 from .permissions import LaboratoryOrderPermission, LaboratoryReportPermission
 from .serializers import (
     LabOrderCreateSerializer,
+    LabOrderBatchResponseSerializer,
     LabOrderSerializer,
     LabOrderStatusSerializer,
     LabReportUploadSerializer,
@@ -74,6 +77,10 @@ def _lab_order_queryset_for(user):
 class ConsultationLabOrderCreateAPIView(APIView):
     permission_classes = [IsAuthenticated, LaboratoryOrderPermission]
 
+    @extend_schema(
+        request=LabOrderCreateSerializer,
+        responses={201: LabOrderBatchResponseSerializer},
+    )
     def post(self, request, consultation_id):
         serializer = LabOrderCreateSerializer(
             data=request.data,
@@ -117,6 +124,7 @@ class ConsultationLabOrderCreateAPIView(APIView):
 
 
 class LabOrderListAPIView(generics.ListAPIView):
+    queryset = LabOrder.objects.none()
     serializer_class = LabOrderSerializer
     permission_classes = [IsAuthenticated, LaboratoryOrderPermission]
     pagination_class = StandardPagination
@@ -148,6 +156,10 @@ class LabOrderDetailAPIView(generics.RetrieveAPIView):
 class LabOrderStatusAPIView(APIView):
     permission_classes = [IsAuthenticated, LaboratoryOrderPermission]
 
+    @extend_schema(
+        request=LabOrderStatusSerializer,
+        responses=LabOrderSerializer,
+    )
     def patch(self, request, pk):
         with transaction.atomic():
             order = _lab_order_queryset_for(request.user).select_for_update(
@@ -163,6 +175,8 @@ class LabOrderStatusAPIView(APIView):
                 order.completed_at = timezone.now()
                 order.completed_by = request.user
                 order.save(update_fields=["status", "completed_at", "completed_by"])
+                if order.report:
+                    notify_lab_report_ready(lab_order=order)
             else:
                 order.save(update_fields=["status"])
         return Response(LabOrderSerializer(order).data)
@@ -178,6 +192,10 @@ class LabOrderReportAPIView(APIView):
             raise NotFound("Laboratory order not found.")
         return order
 
+    @extend_schema(
+        request=LabReportUploadSerializer,
+        responses=LabOrderSerializer,
+    )
     def post(self, request, pk):
         order = self._get_order(request, pk)
         serializer = LabReportUploadSerializer(
@@ -192,8 +210,18 @@ class LabOrderReportAPIView(APIView):
         order.save(update_fields=["report", "report_uploaded_by", "report_uploaded_at"])
         if old_report and old_report != order.report.name:
             order.report.storage.delete(old_report)
+        if order.status == LabOrder.Status.COMPLETED:
+            notify_lab_report_ready(lab_order=order)
         return Response(LabOrderSerializer(order).data)
 
+    @extend_schema(
+        responses={
+            (200, "application/pdf"): OpenApiResponse(
+                response=OpenApiTypes.BINARY,
+                description="Laboratory report PDF.",
+            ),
+        },
+    )
     def get(self, request, pk):
         order = self._get_order(request, pk)
         if hasattr(request.user, "patient_profile") and order.status != LabOrder.Status.COMPLETED:

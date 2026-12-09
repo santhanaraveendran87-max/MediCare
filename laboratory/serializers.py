@@ -1,4 +1,6 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
+from common.serializers import PersonSummarySerializer
 from consultations.models import Consultation
 
 from .models import LabOrder, LabTest
@@ -151,6 +153,7 @@ class LabOrderSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    @extend_schema_field(PersonSummarySerializer)
     def get_patient(self, obj):
         user = obj.patient.user
         return {
@@ -159,6 +162,7 @@ class LabOrderSerializer(serializers.ModelSerializer):
             "email": user.email,
         }
 
+    @extend_schema_field(PersonSummarySerializer)
     def get_doctor(self, obj):
         user = obj.doctor.user
         return {
@@ -166,6 +170,10 @@ class LabOrderSerializer(serializers.ModelSerializer):
             "name": f"{user.first_name} {user.last_name}".strip(),
             "email": user.email,
         }
+
+
+class LabOrderBatchResponseSerializer(serializers.Serializer):
+    orders = LabOrderSerializer(many=True)
 
 
 class LabOrderStatusSerializer(serializers.Serializer):

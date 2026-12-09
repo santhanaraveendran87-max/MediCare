@@ -68,6 +68,7 @@ class IsPharmacistOrAdmin(BasePermission):
 
 class HasRolePermission(BasePermission):
     message = "Your role does not have permission to perform this action."
+    required_permission = None
 
     def has_permission(self, request, view):
         user = request.user
@@ -84,12 +85,25 @@ class HasRolePermission(BasePermission):
         if request.method == "OPTIONS":
             return True
 
-        required_permissions = getattr(view, "required_permissions", {})
-        method = "GET" if request.method == "HEAD" else request.method
-        required = required_permissions.get(method)
+        required = self.required_permission
+        if required is None:
+            required_permissions = getattr(view, "required_permissions", {})
+            method = "GET" if request.method == "HEAD" else request.method
+            required = required_permissions.get(method)
 
         if required is None:
             return False
 
         module, action = required
         return role.permissions.filter(module=module, action=action).exists()
+
+
+def HasPermission(codename):
+    module, separator, action = codename.strip().partition(".")
+    if not separator or not module or not action or "." in action:
+        raise ValueError("Permission must use the 'module.action' format.")
+    return type(
+        f"HasPermission_{module}_{action}",
+        (HasRolePermission,),
+        {"required_permission": (module, action)},
+    )

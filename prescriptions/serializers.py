@@ -1,4 +1,7 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
+
+from common.serializers import PersonSummarySerializer
 
 from pharmacy.models import Medicine
 
@@ -107,7 +110,7 @@ class DoctorMedicineSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_is_available(self, obj):
+    def get_is_available(self, obj) -> bool:
         return not obj.is_expired
 
 
@@ -140,10 +143,12 @@ class ClinicalPrescriptionSerializer(serializers.Serializer):
     dispensed_by = serializers.IntegerField(source="prescription.dispensed_by_id", allow_null=True)
     dispensed_at = serializers.DateTimeField(source="prescription.dispensed_at", allow_null=True)
 
+    @extend_schema_field(PersonSummarySerializer)
     def get_patient(self, obj):
         user = obj.prescription.patient
         return {"id": user.pk, "name": f"{user.first_name} {user.last_name}".strip(), "email": user.email}
 
+    @extend_schema_field(PersonSummarySerializer)
     def get_doctor(self, obj):
         user = obj.prescription.doctor
         return {"id": user.pk, "name": f"{user.first_name} {user.last_name}".strip(), "email": user.email}

@@ -265,6 +265,16 @@ paths:
         schema:
           type: string
       - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
         name: model_name
         schema:
           type: string
@@ -647,6 +657,38 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/admin/roles/{id}/permissions/:
+    post:
+      operationId: admin_roles_permissions_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePermissions'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RolePermissions'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RolePermissions'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
   /api/admin/staff/:
     get:
       operationId: admin_staff_list
@@ -886,6 +928,107 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/admin/users/:
+    get:
+      operationId: admin_users_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminUserListList'
+          description: ''
+  /api/admin/users/{id}/role/:
+    patch:
+      operationId: admin_users_role_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserRole'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserRole'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserRole'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+          description: ''
+  /api/admin/users/{id}/status/:
+    patch:
+      operationId: admin_users_status_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserStatus'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserStatus'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUserStatus'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Staff'
+          description: ''
   /api/appointments/:
     get:
       operationId: appointments_list
@@ -911,6 +1054,10 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: department
+        schema:
+          type: number
       - in: query
         name: doctor
         schema:
@@ -998,6 +1145,75 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AppointmentCreate'
+          description: ''
+  /api/appointments/{appointment_id}/consultation/:
+    post:
+      operationId: appointments_consultation_create
+      parameters:
+      - in: path
+        name: appointment_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsultationInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsultationInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+  /api/appointments/{appointment_id}/invoice/:
+    post:
+      operationId: appointments_invoice_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: appointment_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceCreate'
           description: ''
   /api/appointments/{appointment_id}/review/:
     post:
@@ -1668,9 +1884,335 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaffSelfRegistration'
           description: ''
-  /api/billing/receptionist/invoices/:
+  /api/billing/invoices/:
     get:
       operationId: billing_invoices_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: integer
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+          enum:
+          - paid
+          - pending
+        description: |-
+          * `pending` - Pending
+          * `paid` - Paid
+      - in: query
+        name: prescription
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - issued
+          - paid
+          - void
+        description: |-
+          * `issued` - Issued
+          * `paid` - Paid
+          * `void` - Void
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceList'
+          description: ''
+    post:
+      operationId: billing_invoices_create
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceGenerate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceGenerate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceGenerate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceGenerate'
+          description: ''
+  /api/billing/invoices/{id}/:
+    get:
+      operationId: billing_invoices_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+    put:
+      operationId: billing_invoices_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Invoice'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Invoice'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Invoice'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+    patch:
+      operationId: billing_invoices_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoice'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoice'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoice'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+    delete:
+      operationId: billing_invoices_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/billing/invoices/{id}/download/:
+    get:
+      operationId: billing_invoices_download_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/html:
+              schema:
+                type: string
+          description: ''
+  /api/billing/invoices/{id}/pay/:
+    post:
+      operationId: billing_invoices_pay_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPayment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordPayment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordPayment'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordPaymentResponse'
+          description: ''
+  /api/billing/invoices/generate/:
+    post:
+      operationId: billing_invoices_generate_create
+      tags:
+      - billing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceGenerate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceGenerate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceGenerate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/billing/payments/:
+    get:
+      operationId: billing_payments_list
+      parameters:
+      - in: query
+        name: invoice
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: payment_method
+        schema:
+          type: string
+          enum:
+          - card
+          - cash
+          - insurance
+          - net_banking
+          - upi
+        description: |-
+          * `cash` - Cash
+          * `card` - Card
+          * `upi` - UPI
+          * `net_banking` - Net Banking
+          * `insurance` - Insurance
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPaymentList'
+          description: ''
+  /api/billing/receptionist/invoices/:
+    get:
+      operationId: billing_receptionist_invoices_list
       description: |-
         Opt in from doctors, consultations, prescriptions, or laboratory API views.
 
@@ -1714,6 +2256,10 @@ paths:
         name: patient
         schema:
           type: integer
+      - in: query
+        name: payment_method
+        schema:
+          type: string
       - name: search
         required: false
         in: query
@@ -1736,7 +2282,7 @@ paths:
                 $ref: '#/components/schemas/PaginatedInvoiceReadList'
           description: ''
     post:
-      operationId: billing_invoices_create
+      operationId: billing_receptionist_invoices_create
       description: |-
         Opt in from doctors, consultations, prescriptions, or laboratory API views.
 
@@ -1767,7 +2313,7 @@ paths:
           description: ''
   /api/billing/receptionist/invoices/{id}/:
     get:
-      operationId: billing_invoices_retrieve
+      operationId: billing_receptionist_invoices_retrieve
       description: |-
         Opt in from doctors, consultations, prescriptions, or laboratory API views.
 
@@ -1793,7 +2339,7 @@ paths:
           description: ''
   /api/billing/receptionist/invoices/{id}/pay/:
     post:
-      operationId: billing_invoices_pay_create
+      operationId: billing_receptionist_invoices_pay_create
       description: Record a payment for an issued invoice and mark it paid.
       parameters:
       - in: path
@@ -1826,7 +2372,7 @@ paths:
           description: ''
   /api/billing/receptionist/invoices/{id}/void/:
     post:
-      operationId: billing_invoices_void_create
+      operationId: billing_receptionist_invoices_void_create
       description: Void an unpaid (issued) invoice.
       parameters:
       - in: path
@@ -1847,7 +2393,7 @@ paths:
           description: ''
   /api/billing/receptionist/payments/:
     get:
-      operationId: billing_payments_list
+      operationId: billing_receptionist_payments_list
       description: |-
         Opt in from doctors, consultations, prescriptions, or laboratory API views.
 
@@ -1925,7 +2471,7 @@ paths:
                 $ref: '#/components/schemas/PaginatedPaymentReadList'
           description: ''
     post:
-      operationId: billing_payments_create
+      operationId: billing_receptionist_payments_create
       description: |-
         Opt in from doctors, consultations, prescriptions, or laboratory API views.
 
@@ -1957,7 +2503,7 @@ paths:
           description: ''
   /api/billing/receptionist/payments/{id}/:
     get:
-      operationId: billing_payments_retrieve
+      operationId: billing_receptionist_payments_retrieve
       description: |-
         Opt in from doctors, consultations, prescriptions, or laboratory API views.
 
@@ -1981,6 +2527,191 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaymentRead'
           description: ''
+  /api/consultations/{consultation_id}/lab-orders/:
+    post:
+      operationId: consultations_lab_orders_create
+      parameters:
+      - in: path
+        name: consultation_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabOrderCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LabOrderCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LabOrderCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabOrderBatchResponse'
+          description: ''
+  /api/consultations/{consultation_id}/prescription/:
+    post:
+      operationId: consultations_prescription_create
+      parameters:
+      - in: path
+        name: consultation_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClinicalPrescriptionCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClinicalPrescriptionCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClinicalPrescriptionCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalPrescription'
+          description: ''
+  /api/consultations/{id}/:
+    get:
+      operationId: consultations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - consultations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+    put:
+      operationId: consultations_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Consultation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Consultation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Consultation'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+    patch:
+      operationId: consultations_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedConsultation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedConsultation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedConsultation'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+  /api/consultations/{id}/complete/:
+    post:
+      operationId: consultations_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - consultations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+  /api/dashboard/admin/:
+    get:
+      operationId: dashboard_admin_retrieve
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+      tags:
+      - dashboard
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardResponse'
+          description: ''
   /api/dashboard/doctor/:
     get:
       operationId: dashboard_doctor_retrieve
@@ -2000,6 +2731,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DoctorDashboard'
+          description: ''
+  /api/dashboard/pharmacist/:
+    get:
+      operationId: dashboard_pharmacist_retrieve
+      tags:
+      - dashboard
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyAlertsSummary'
           description: ''
   /api/dashboard/receptionist/:
     get:
@@ -2618,6 +3363,7 @@ paths:
       - doctors
       security:
       - jwtAuth: []
+      - {}
       responses:
         '200':
           content:
@@ -2747,6 +3493,7 @@ paths:
       - doctors
       security:
       - jwtAuth: []
+      - {}
       responses:
         '200':
           content:
@@ -2827,6 +3574,344 @@ paths:
               schema:
                 $ref: '#/components/schemas/Doctor'
           description: ''
+  /api/doctors/me/leaves/:
+    get:
+      operationId: doctors_me_leaves_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: integer
+      - in: query
+        name: leave_date
+        schema:
+          type: string
+          format: date
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - doctors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorLeaveList'
+          description: ''
+    post:
+      operationId: doctors_me_leaves_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorLeave'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoctorLeave'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoctorLeave'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorLeave'
+          description: ''
+  /api/doctors/me/leaves/{id}/:
+    get:
+      operationId: doctors_me_leaves_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorLeave'
+          description: ''
+    delete:
+      operationId: doctors_me_leaves_destroy
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/doctors/me/schedule/:
+    get:
+      operationId: doctors_me_schedule_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: query
+        name: day_of_week
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+        description: |-
+          * `0` - Monday
+          * `1` - Tuesday
+          * `2` - Wednesday
+          * `3` - Thursday
+          * `4` - Friday
+          * `5` - Saturday
+          * `6` - Sunday
+      - in: query
+        name: doctor
+        schema:
+          type: integer
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - doctors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorScheduleList'
+          description: ''
+    post:
+      operationId: doctors_me_schedule_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+  /api/doctors/me/schedule/{id}/:
+    get:
+      operationId: doctors_me_schedule_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+    put:
+      operationId: doctors_me_schedule_update
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DoctorSchedule'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+    patch:
+      operationId: doctors_me_schedule_partial_update
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorSchedule'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorSchedule'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorSchedule'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorSchedule'
+          description: ''
+    delete:
+      operationId: doctors_me_schedule_destroy
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - doctors
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/drugs/lookup/:
     get:
       operationId: drugs_lookup_retrieve
@@ -2846,6 +3931,321 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DrugLookup'
+          description: ''
+  /api/invoices/:
+    get:
+      operationId: invoices_list
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: query
+        name: appointment
+        schema:
+          type: integer
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: integer
+      - in: query
+        name: payment_method
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceReadList'
+          description: ''
+    post:
+      operationId: invoices_create
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceCreate'
+          description: ''
+  /api/invoices/{id}/:
+    get:
+      operationId: invoices_retrieve
+      description: |-
+        Opt in from doctors, consultations, prescriptions, or laboratory API views.
+
+        For views that depend on request.user, set clinical_dev_requires_user
+        to True to associate the request with a local development account.
+        Keep ownership checks in the view's normal queryset and save logic.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceRead'
+          description: ''
+  /api/invoices/{id}/pay/:
+    post:
+      operationId: invoices_pay_create
+      description: Record a payment for an issued invoice and mark it paid.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoicePay'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoicePay'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoicePay'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRead'
+          description: ''
+  /api/lab-orders/:
+    get:
+      operationId: lab_orders_list
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: number
+      - in: query
+        name: laboratory_test
+        schema:
+          type: number
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: number
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - lab-orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLabOrderList'
+          description: ''
+  /api/lab-orders/{id}/:
+    get:
+      operationId: lab_orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lab-orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabOrder'
+          description: ''
+  /api/lab-orders/{id}/report/:
+    get:
+      operationId: lab_orders_report_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lab-orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: Laboratory report PDF.
+    post:
+      operationId: lab_orders_report_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lab-orders
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LabReportUpload'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LabReportUpload'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabOrder'
+          description: ''
+  /api/lab-orders/{id}/status/:
+    patch:
+      operationId: lab_orders_status_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lab-orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLabOrderStatus'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLabOrderStatus'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLabOrderStatus'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabOrder'
           description: ''
   /api/lab-tests/:
     get:
@@ -2927,6 +4327,15 @@ paths:
     get:
       operationId: medicines_list
       parameters:
+      - in: query
+        name: expiry_before
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: low_stock
+        schema:
+          type: boolean
       - in: query
         name: manufacturer
         schema:
@@ -3087,6 +4496,54 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/medicines/catalogue/:
+    get:
+      operationId: medicines_catalogue_list
+      parameters:
+      - in: query
+        name: expiry_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: manufacturer
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - medicines
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorMedicineList'
+          description: ''
   /api/notifications/:
     get:
       operationId: notifications_list
@@ -3112,6 +4569,7 @@ paths:
           - appointment_rescheduled
           - general
           - invoice_created
+          - lab_report_ready
           - payment_received
         description: |-
           * `appointment_booked` - Appointment booked
@@ -3120,6 +4578,7 @@ paths:
           * `appointment_checked_in` - Appointment checked-in
           * `invoice_created` - Invoice created
           * `payment_received` - Payment received
+          * `lab_report_ready` - Lab report ready
           * `general` - General
       - name: ordering
         required: false
@@ -3171,9 +4630,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/Notification'
           description: ''
+    patch:
+      operationId: notifications_read_partial_update
+      description: Mark a single notification belonging to the user as read.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
   /api/notifications/mark-all-read/:
     post:
       operationId: notifications_mark_all_read_create
+      description: Mark all unread notifications for the authenticated user as read.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkAllReadResponse'
+          description: ''
+  /api/notifications/read-all/:
+    post:
+      operationId: notifications_read_all_create
       description: Mark all unread notifications for the authenticated user as read.
       tags:
       - notifications
@@ -3303,6 +4797,90 @@ paths:
               schema:
                 $ref: '#/components/schemas/PatientRegistration'
           description: ''
+  /api/patients/{patient_id}/history/:
+    get:
+      operationId: patients_history_retrieve
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMedicalHistoryResponse'
+          description: ''
+  /api/patients/{patient_id}/medical-history/:
+    get:
+      operationId: patients_medical_history_retrieve
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientMedicalHistoryResponse'
+          description: ''
+  /api/patients/{patient_id}/prescriptions/:
+    get:
+      operationId: patients_prescriptions_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: patient_id
+        schema:
+          type: integer
+        required: true
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClinicalPrescriptionList'
+          description: ''
   /api/patients/{id}/:
     get:
       operationId: patients_retrieve
@@ -3405,6 +4983,20 @@ paths:
   /api/pharmacy/alerts/:
     get:
       operationId: pharmacy_alerts_retrieve
+      tags:
+      - pharmacy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyAlertsSummary'
+          description: ''
+  /api/pharmacy/dashboard/:
+    get:
+      operationId: pharmacy_dashboard_retrieve
       tags:
       - pharmacy
       security:
@@ -3568,6 +5160,7 @@ paths:
   /api/pharmacy/prescriptions/:
     get:
       operationId: pharmacy_prescriptions_list
+      description: Read-only list of doctor prescriptions for pharmacist review.
       parameters:
       - in: query
         name: doctor
@@ -3624,34 +5217,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPrescriptionList'
           description: ''
-    post:
-      operationId: pharmacy_prescriptions_create
-      tags:
-      - pharmacy
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Prescription'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Prescription'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Prescription'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Prescription'
-          description: ''
   /api/pharmacy/prescriptions/{id}/:
     get:
       operationId: pharmacy_prescriptions_retrieve
+      description: Read-only prescription detail view; pharmacists cannot modify prescriptions.
       parameters:
       - in: path
         name: id
@@ -3669,82 +5238,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/Prescription'
           description: ''
-    put:
-      operationId: pharmacy_prescriptions_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - pharmacy
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Prescription'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Prescription'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Prescription'
-        required: true
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Prescription'
-          description: ''
-    patch:
-      operationId: pharmacy_prescriptions_partial_update
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - pharmacy
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedPrescription'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedPrescription'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedPrescription'
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Prescription'
-          description: ''
-    delete:
-      operationId: pharmacy_prescriptions_destroy
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - pharmacy
-      security:
-      - jwtAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/pharmacy/prescriptions/{id}/dispense/:
     post:
       operationId: pharmacy_prescriptions_dispense_create
@@ -3775,6 +5268,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PrescriptionDispenseResponse'
+          description: ''
+  /api/pharmacy/prescriptions/pending/:
+    get:
+      operationId: pharmacy_prescriptions_pending_list
+      description: Read-only list of pending prescriptions awaiting pharmacist dispensing.
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - pharmacy
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPrescriptionList'
           description: ''
   /api/pharmacy/stock-transactions/:
     get:
@@ -3838,6 +5379,145 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedStockTransactionList'
+          description: ''
+  /api/prescriptions/:
+    get:
+      operationId: prescriptions_list
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: doctor
+        schema:
+          type: number
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: number
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+      tags:
+      - prescriptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClinicalPrescriptionList'
+          description: ''
+  /api/prescriptions/{id}/:
+    get:
+      operationId: prescriptions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - prescriptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicalPrescription'
+          description: ''
+  /api/profile/:
+    get:
+      operationId: profile_retrieve
+      tags:
+      - profile
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    put:
+      operationId: profile_update
+      tags:
+      - profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Profile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
+    patch:
+      operationId: profile_partial_update
+      tags:
+      - profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfile'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
           description: ''
   /api/queue/today/:
     get:
@@ -4295,6 +5975,59 @@ components:
       required:
       - email
       - password
+    AdminUserList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        role:
+          type: integer
+          readOnly: true
+          nullable: true
+        role_name:
+          type: string
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          readOnly: true
+        is_staff:
+          type: boolean
+          readOnly: true
+        registration_status:
+          allOf:
+          - $ref: '#/components/schemas/RegistrationStatusEnum'
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - date_joined
+      - email
+      - first_name
+      - id
+      - is_active
+      - is_staff
+      - last_name
+      - phone
+      - registration_status
+      - role
+      - role_name
     AppointmentCreate:
       type: object
       properties:
@@ -4431,6 +6164,8 @@ components:
         description:
           type: string
           readOnly: true
+        changes:
+          readOnly: true
         ip_address:
           type: string
           readOnly: true
@@ -4439,14 +6174,20 @@ components:
           type: string
           format: date-time
           readOnly: true
+        timestamp:
+          type: string
+          format: date-time
+          readOnly: true
       required:
       - action
+      - changes
       - created_at
       - description
       - id
       - ip_address
       - model_name
       - object_id
+      - timestamp
       - user
       - user_email
     AvailableSlot:
@@ -4512,16 +6253,202 @@ components:
         * `O-` - O-
     CategoryEnum:
       enum:
+      - medicine
       - consultation
       - laboratory
-      - medicine
       - other
       type: string
       description: |-
+        * `medicine` - Medicine
         * `consultation` - Consultation
         * `laboratory` - Laboratory
-        * `medicine` - Medicine
         * `other` - Other
+    ClinicalPrescription:
+      type: object
+      properties:
+        id:
+          type: integer
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        doctor:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        consultation_id:
+          type: integer
+        appointment_id:
+          type: integer
+        prescription_date:
+          type: string
+          format: date-time
+        status:
+          type: string
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalPrescriptionItem'
+          readOnly: true
+        dispensed_by:
+          type: integer
+          nullable: true
+        dispensed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - appointment_id
+      - consultation_id
+      - dispensed_at
+      - dispensed_by
+      - doctor
+      - id
+      - items
+      - notes
+      - patient
+      - prescription_date
+      - status
+    ClinicalPrescriptionCreate:
+      type: object
+      properties:
+        medicines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalPrescriptionMedicineInput'
+        notes:
+          type: string
+          default: ''
+      required:
+      - medicines
+    ClinicalPrescriptionItem:
+      type: object
+      properties:
+        medicine:
+          type: integer
+        medicine_name:
+          type: string
+        quantity:
+          type: integer
+        dosage:
+          type: string
+        frequency:
+          type: string
+        duration_days:
+          type: integer
+        instructions:
+          type: string
+        dosage_instructions:
+          type: string
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - dosage
+      - dosage_instructions
+      - duration_days
+      - frequency
+      - instructions
+      - medicine
+      - medicine_name
+      - quantity
+      - unit_price
+    ClinicalPrescriptionMedicineInput:
+      type: object
+      properties:
+        medicine:
+          type: integer
+          minimum: 1
+        dosage:
+          type: string
+          maxLength: 100
+        frequency:
+          type: string
+          maxLength: 100
+        duration_days:
+          type: integer
+          maximum: 3650
+          minimum: 1
+        quantity:
+          type: integer
+          minimum: 1
+        instructions:
+          type: string
+          default: ''
+      required:
+      - dosage
+      - duration_days
+      - frequency
+      - medicine
+      - quantity
+    Consultation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        appointment_id:
+          type: integer
+          readOnly: true
+        appointment_status:
+          type: string
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        doctor:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        symptoms:
+          type: string
+        diagnosis:
+          type: string
+        notes:
+          type: string
+        follow_up_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - appointment_id
+      - appointment_status
+      - created_at
+      - diagnosis
+      - doctor
+      - id
+      - patient
+      - symptoms
+      - updated_at
+    ConsultationInput:
+      type: object
+      properties:
+        symptoms:
+          type: string
+        diagnosis:
+          type: string
+        notes:
+          type: string
+          default: ''
+        follow_up_date:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - diagnosis
+      - symptoms
     DailyQueueResponse:
       type: object
       properties:
@@ -4799,6 +6726,28 @@ components:
           type: number
           format: double
           nullable: true
+        upcoming_appointments:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        pending_consultations:
+          type: integer
+          default: 0
+        pending_prescriptions:
+          type: integer
+          default: 0
+        pending_laboratory_orders:
+          type: integer
+          default: 0
+        completed_laboratory_reports:
+          type: integer
+          default: 0
+        follow_ups:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
         statistics_status:
           type: object
           additionalProperties: {}
@@ -4848,6 +6797,50 @@ components:
       required:
       - email
       - password
+    DoctorMedicine:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          nullable: true
+        manufacturer:
+          type: string
+          readOnly: true
+        batch_number:
+          type: string
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        available_quantity:
+          type: integer
+          readOnly: true
+        expiry_date:
+          type: string
+          format: date
+          readOnly: true
+        is_available:
+          type: boolean
+          readOnly: true
+      required:
+      - available_quantity
+      - batch_number
+      - description
+      - expiry_date
+      - id
+      - is_available
+      - manufacturer
+      - name
+      - price
     DoctorRegistrationDetails:
       type: object
       properties:
@@ -5030,6 +7023,129 @@ components:
         * `Male` - Male
         * `Female` - Female
         * `Other` - Other
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date-time
+          readOnly: true
+        patient:
+          type: integer
+          readOnly: true
+          nullable: true
+        patient_user:
+          type: integer
+          readOnly: true
+          nullable: true
+        patient_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        patient_name:
+          type: string
+          readOnly: true
+        doctor_name:
+          type: string
+          readOnly: true
+        appointment:
+          type: integer
+          readOnly: true
+          nullable: true
+        prescription:
+          type: integer
+          readOnly: true
+          nullable: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        grand_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusDc2Enum'
+          readOnly: true
+          default: issued
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_by_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - appointment
+      - created_by
+      - created_by_email
+      - doctor_name
+      - grand_total
+      - id
+      - invoice_date
+      - invoice_number
+      - issued_at
+      - items
+      - paid_at
+      - patient
+      - patient_id
+      - patient_name
+      - patient_user
+      - payment_status
+      - payments
+      - prescription
+      - status
+      - subtotal
     InvoiceCreate:
       type: object
       properties:
@@ -5068,6 +7184,81 @@ components:
         notes:
           type: string
           default: ''
+    InvoiceGenerate:
+      type: object
+      properties:
+        prescription_id:
+          type: integer
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        notes:
+          type: string
+          default: ''
+      required:
+      - prescription_id
+    InvoiceItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        item_type:
+          allOf:
+          - $ref: '#/components/schemas/ItemTypeEnum'
+          readOnly: true
+        category:
+          type: string
+          readOnly: true
+        medicine:
+          type: integer
+          readOnly: true
+          nullable: true
+        medicine_name:
+          type: string
+          readOnly: true
+        prescription_item:
+          type: integer
+          readOnly: true
+          nullable: true
+        description:
+          type: string
+          readOnly: true
+        manufacturer:
+          type: string
+          readOnly: true
+        quantity:
+          type: integer
+          readOnly: true
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        total_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - category
+      - description
+      - id
+      - item_type
+      - manufacturer
+      - medicine
+      - medicine_name
+      - prescription_item
+      - quantity
+      - total_price
+      - unit_price
     InvoiceItemInput:
       type: object
       properties:
@@ -5095,8 +7286,7 @@ components:
           type: integer
           readOnly: true
         category:
-          allOf:
-          - $ref: '#/components/schemas/CategoryEnum'
+          type: string
           readOnly: true
         description:
           type: string
@@ -5151,6 +7341,7 @@ components:
         patient:
           type: integer
           readOnly: true
+          nullable: true
         patient_name:
           type: string
           readOnly: true
@@ -5158,6 +7349,10 @@ components:
           type: string
           readOnly: true
         appointment:
+          type: integer
+          readOnly: true
+          nullable: true
+        prescription:
           type: integer
           readOnly: true
           nullable: true
@@ -5176,6 +7371,21 @@ components:
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
           readOnly: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
         amount:
           type: string
           format: decimal
@@ -5183,7 +7393,12 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/InvoiceReadStatusEnum'
+          - $ref: '#/components/schemas/StatusDc2Enum'
+          readOnly: true
+          default: issued
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
           readOnly: true
         notes:
           type: string
@@ -5216,6 +7431,7 @@ components:
       - appointment
       - consultation_fee
       - created_by
+      - discount_amount
       - id
       - invoice_number
       - issued_at
@@ -5227,18 +7443,129 @@ components:
       - patient
       - patient_name
       - patient_phone
+      - payment_status
       - payments
+      - prescription
       - status
-    InvoiceReadStatusEnum:
+      - subtotal
+      - tax_amount
+    ItemTypeEnum:
       enum:
-      - issued
-      - paid
-      - void
+      - medicine
+      - consultation
+      - laboratory
+      - other
       type: string
       description: |-
-        * `issued` - Issued
-        * `paid` - Paid
-        * `void` - Void
+        * `medicine` - Medicine
+        * `consultation` - Consultation
+        * `laboratory` - Laboratory
+        * `other` - Other
+    LabOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        doctor:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        consultation_id:
+          type: integer
+          readOnly: true
+        laboratory_test:
+          allOf:
+          - $ref: '#/components/schemas/LabTestSummary'
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/PriorityEnum'
+          readOnly: true
+        clinical_instructions:
+          type: string
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status0f7Enum'
+          readOnly: true
+        ordered_at:
+          type: string
+          format: date-time
+          readOnly: true
+        report_available:
+          type: boolean
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        report_uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - clinical_instructions
+      - completed_at
+      - completed_by
+      - consultation_id
+      - doctor
+      - id
+      - laboratory_test
+      - ordered_at
+      - patient
+      - price
+      - priority
+      - report_available
+      - report_uploaded_at
+      - status
+    LabOrderBatchResponse:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabOrder'
+      required:
+      - orders
+    LabOrderCreate:
+      type: object
+      properties:
+        laboratory_tests:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        clinical_instructions:
+          type: string
+          default: ''
+      required:
+      - laboratory_tests
+    LabReportUpload:
+      type: object
+      properties:
+        report:
+          type: string
+          format: uri
+      required:
+      - report
     LabTechnicianLogin:
       type: object
       properties:
@@ -5260,17 +7587,55 @@ components:
         name:
           type: string
           maxLength: 150
+        test_code:
+          type: string
+          nullable: true
+          maxLength: 30
+        category:
+          type: string
+          maxLength: 100
+        sample_type:
+          type: string
+          maxLength: 100
+        preparation_instructions:
+          type: string
+        requires_fasting:
+          type: boolean
+        estimated_turnaround_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        requires_sample:
+          type: boolean
         price:
           type: string
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         description:
           type: string
+        is_active:
+          type: boolean
       required:
       - description
       - id
       - name
       - price
+    LabTestSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        description:
+          type: string
+      required:
+      - description
+      - id
+      - name
     LogoutRequest:
       type: object
       properties:
@@ -5312,6 +7677,9 @@ components:
           type: integer
           readOnly: true
         name:
+          type: string
+          maxLength: 150
+        generic_name:
           type: string
           maxLength: 150
         description:
@@ -5369,6 +7737,7 @@ components:
       - manufacturer
       - name
       - price
+      - stock_quantity
       - updated_at
     MessageResponse:
       type: object
@@ -5409,6 +7778,10 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        related_lab_order:
+          type: integer
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -5422,6 +7795,7 @@ components:
       - read_at
       - related_appointment
       - related_invoice
+      - related_lab_order
       - title
     NotificationTypeEnum:
       enum:
@@ -5431,6 +7805,7 @@ components:
       - appointment_checked_in
       - invoice_created
       - payment_received
+      - lab_report_ready
       - general
       type: string
       description: |-
@@ -5440,7 +7815,31 @@ components:
         * `appointment_checked_in` - Appointment checked-in
         * `invoice_created` - Invoice created
         * `payment_received` - Payment received
+        * `lab_report_ready` - Lab report ready
         * `general` - General
+    PaginatedAdminUserListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserList'
     PaginatedAppointmentReadList:
       type: object
       required:
@@ -5487,6 +7886,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedClinicalPrescriptionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClinicalPrescription'
     PaginatedDepartmentList:
       type: object
       required:
@@ -5556,6 +7978,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Doctor'
+    PaginatedDoctorMedicineList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DoctorMedicine'
     PaginatedDoctorReviewReadList:
       type: object
       required:
@@ -5602,6 +8047,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DoctorSchedule'
+    PaginatedInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
     PaginatedInvoiceReadList:
       type: object
       required:
@@ -5625,6 +8093,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InvoiceRead'
+    PaginatedLabOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabOrder'
     PaginatedLabTestList:
       type: object
       required:
@@ -5717,6 +8208,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PatientManagement'
+    PaginatedPaymentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
     PaginatedPaymentReadList:
       type: object
       required:
@@ -5936,11 +8450,59 @@ components:
       required:
       - new_password
       - old_password
+    PatchedAdminUserRole:
+      type: object
+      properties:
+        role:
+          type: integer
+    PatchedAdminUserStatus:
+      type: object
+      properties:
+        is_active:
+          type: boolean
     PatchedAppointmentStatus:
       type: object
       properties:
         status:
           $ref: '#/components/schemas/Status2ebEnum'
+    PatchedConsultation:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        appointment_id:
+          type: integer
+          readOnly: true
+        appointment_status:
+          type: string
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        doctor:
+          allOf:
+          - $ref: '#/components/schemas/PersonSummary'
+          readOnly: true
+        symptoms:
+          type: string
+        diagnosis:
+          type: string
+        notes:
+          type: string
+        follow_up_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedDepartment:
       type: object
       properties:
@@ -6051,6 +8613,112 @@ components:
           description: Appointment duration in minutes
         is_active:
           type: boolean
+    PatchedInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+        invoice_date:
+          type: string
+          format: date-time
+          readOnly: true
+        patient:
+          type: integer
+          readOnly: true
+          nullable: true
+        patient_user:
+          type: integer
+          readOnly: true
+          nullable: true
+        patient_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        patient_name:
+          type: string
+          readOnly: true
+        doctor_name:
+          type: string
+          readOnly: true
+        appointment:
+          type: integer
+          readOnly: true
+          nullable: true
+        prescription:
+          type: integer
+          readOnly: true
+          nullable: true
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        tax_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        discount_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        grand_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusDc2Enum'
+          readOnly: true
+          default: issued
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_by_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+    PatchedLabOrderStatus:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/Status0f7Enum'
     PatchedMedicine:
       type: object
       properties:
@@ -6058,6 +8726,9 @@ components:
           type: integer
           readOnly: true
         name:
+          type: string
+          maxLength: 150
+        generic_name:
           type: string
           maxLength: 150
         description:
@@ -6164,6 +8835,12 @@ components:
         id:
           type: integer
           readOnly: true
+        codename:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
         module:
           type: string
           maxLength: 100
@@ -6237,57 +8914,6 @@ components:
           type: string
           writeOnly: true
           minLength: 8
-    PatchedPrescription:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        patient:
-          type: integer
-          nullable: true
-        patient_name:
-          type: string
-          maxLength: 150
-        doctor:
-          type: integer
-          nullable: true
-        doctor_name:
-          type: string
-          maxLength: 150
-        status:
-          $ref: '#/components/schemas/PrescriptionStatusEnum'
-        notes:
-          type: string
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/PrescriptionItem'
-        total_amount:
-          type: string
-          readOnly: true
-        dispensed_by:
-          type: integer
-          readOnly: true
-          nullable: true
-        dispensed_by_email:
-          type: string
-          format: email
-          readOnly: true
-          nullable: true
-        dispensed_at:
-          type: string
-          format: date-time
-          readOnly: true
-          nullable: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
     PatchedProfile:
       type: object
       properties:
@@ -6356,6 +8982,9 @@ components:
           nullable: true
         is_active:
           type: boolean
+        is_system:
+          type: boolean
+          readOnly: true
         permissions:
           type: array
           items:
@@ -6490,6 +9119,52 @@ components:
       - role
       - state
       - user_id
+    PatientMedicalHistoryEvent:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        status:
+          type: string
+        symptoms:
+          type: string
+        diagnosis:
+          type: string
+        notes:
+          type: string
+        report_available:
+          type: boolean
+      required:
+      - date
+      - id
+      - type
+    PatientMedicalHistoryResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientMedicalHistoryEvent'
+      required:
+      - count
+      - next
+      - previous
+      - results
     PatientRegistration:
       type: object
       properties:
@@ -6555,6 +9230,66 @@ components:
       - phone
       - pincode
       - state
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        invoice:
+          type: integer
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          readOnly: true
+        transaction_reference:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        recorded_by_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        received_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        received_by_name:
+          type: string
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - id
+      - invoice
+      - invoice_number
+      - notes
+      - paid_at
+      - payment_method
+      - received_by
+      - received_by_name
+      - recorded_by
+      - recorded_by_email
+      - transaction_reference
     PaymentCreate:
       type: object
       properties:
@@ -6615,13 +9350,23 @@ components:
         transaction_reference:
           type: string
           readOnly: true
-        notes:
-          type: string
+        recorded_by:
+          type: integer
           readOnly: true
+          nullable: true
+        recorded_by_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
         received_by:
           type: integer
           readOnly: true
+          nullable: true
         received_by_name:
+          type: string
+          readOnly: true
+        notes:
           type: string
           readOnly: true
         paid_at:
@@ -6638,12 +9383,28 @@ components:
       - payment_method
       - received_by
       - received_by_name
+      - recorded_by
+      - recorded_by_email
       - transaction_reference
+    PaymentStatusEnum:
+      enum:
+      - pending
+      - paid
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `paid` - Paid
     Permission:
       type: object
       properties:
         id:
           type: integer
+          readOnly: true
+        codename:
+          type: string
+          readOnly: true
+        name:
+          type: string
           readOnly: true
         module:
           type: string
@@ -6655,8 +9416,24 @@ components:
           type: string
       required:
       - action
+      - codename
       - id
       - module
+      - name
+    PersonSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - id
+      - name
     Pharmacist:
       type: object
       properties:
@@ -6911,24 +9688,42 @@ components:
           readOnly: true
         patient:
           type: integer
+          readOnly: true
           nullable: true
+        patient_id:
+          type: integer
+          nullable: true
+          readOnly: true
         patient_name:
           type: string
-          maxLength: 150
+          readOnly: true
         doctor:
           type: integer
+          readOnly: true
           nullable: true
         doctor_name:
           type: string
-          maxLength: 150
+          readOnly: true
+        consultation_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        appointment_id:
+          type: integer
+          nullable: true
+          readOnly: true
         status:
-          $ref: '#/components/schemas/PrescriptionStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/PrescriptionStatusEnum'
+          readOnly: true
         notes:
           type: string
+          readOnly: true
         items:
           type: array
           items:
             $ref: '#/components/schemas/PrescriptionItem'
+          readOnly: true
         total_amount:
           type: string
           readOnly: true
@@ -6946,6 +9741,14 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        invoice_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        invoice_number:
+          type: string
+          nullable: true
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -6955,12 +9758,23 @@ components:
           format: date-time
           readOnly: true
       required:
+      - appointment_id
+      - consultation_id
       - created_at
       - dispensed_at
       - dispensed_by
       - dispensed_by_email
+      - doctor
+      - doctor_name
       - id
+      - invoice_id
+      - invoice_number
       - items
+      - notes
+      - patient
+      - patient_id
+      - patient_name
+      - status
       - total_amount
       - updated_at
     PrescriptionDispenseInput:
@@ -6992,7 +9806,11 @@ components:
           readOnly: true
         medicine:
           type: integer
+          readOnly: true
         medicine_name:
+          type: string
+          readOnly: true
+        manufacturer:
           type: string
           readOnly: true
         available_stock:
@@ -7000,11 +9818,22 @@ components:
           readOnly: true
         quantity:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
+        dosage:
+          type: string
+          readOnly: true
+        frequency:
+          type: string
+          readOnly: true
+        duration:
+          type: string
+          readOnly: true
+        instructions:
+          type: string
+          readOnly: true
         dosage_instructions:
           type: string
-          maxLength: 255
+          readOnly: true
         unit_price:
           type: string
           format: decimal
@@ -7015,8 +9844,14 @@ components:
           readOnly: true
       required:
       - available_stock
+      - dosage
+      - dosage_instructions
+      - duration
+      - frequency
       - id
+      - instructions
       - line_total
+      - manufacturer
       - medicine
       - medicine_name
       - quantity
@@ -7031,6 +9866,14 @@ components:
         * `pending` - Pending
         * `dispensed` - Dispensed
         * `cancelled` - Cancelled
+    PriorityEnum:
+      enum:
+      - Routine
+      - Urgent
+      type: string
+      description: |-
+        * `Routine` - Routine
+        * `Urgent` - Urgent
     Profile:
       type: object
       properties:
@@ -7164,6 +10007,37 @@ components:
       required:
       - email
       - password
+    RecordPayment:
+      type: object
+      properties:
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        transaction_reference:
+          type: string
+          default: ''
+          maxLength: 100
+        notes:
+          type: string
+          default: ''
+      required:
+      - payment_method
+    RecordPaymentResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        invoice:
+          $ref: '#/components/schemas/Invoice'
+        payment:
+          $ref: '#/components/schemas/Payment'
+      required:
+      - invoice
+      - message
+      - payment
     RegistrationStatusEnum:
       enum:
       - pending
@@ -7200,6 +10074,9 @@ components:
           nullable: true
         is_active:
           type: boolean
+        is_system:
+          type: boolean
+          readOnly: true
         permissions:
           type: array
           items:
@@ -7216,8 +10093,18 @@ components:
       required:
       - created_at
       - id
+      - is_system
       - name
       - permission_details
+    RolePermissions:
+      type: object
+      properties:
+        permissions:
+          type: array
+          items:
+            type: integer
+      required:
+      - permissions
     Staff:
       type: object
       properties:
@@ -7348,6 +10235,16 @@ components:
       - password
       - registration_status
       - role
+    Status0f7Enum:
+      enum:
+      - Pending
+      - In Progress
+      - Completed
+      type: string
+      description: |-
+        * `Pending` - Pending
+        * `In Progress` - In Progress
+        * `Completed` - Completed
     Status2ebEnum:
       enum:
       - Booked
@@ -7364,6 +10261,16 @@ components:
         * `Completed` - Completed
         * `Cancelled` - Cancelled
         * `No-show` - No-show
+    StatusDc2Enum:
+      enum:
+      - issued
+      - paid
+      - void
+      type: string
+      description: |-
+        * `issued` - Issued
+        * `paid` - Paid
+        * `void` - Void
     StockAdjustment:
       type: object
       properties:
@@ -7371,7 +10278,7 @@ components:
           $ref: '#/components/schemas/ActionEnum'
         quantity:
           type: integer
-          minimum: 0
+          minimum: 1
         notes:
           type: string
           default: ''
@@ -7466,6 +10373,18 @@ components:
         * `DISPENSE` - Dispense
         * `ADJUSTMENT` - Adjustment
         * `EXPIRED_REMOVAL` - Expired Removal
+    TypeEnum:
+      enum:
+      - appointment
+      - consultation
+      - prescription
+      - laboratory_order
+      type: string
+      description: |-
+        * `appointment` - appointment
+        * `consultation` - consultation
+        * `prescription` - prescription
+        * `laboratory_order` - laboratory_order
     UnreadCount:
       type: object
       properties:
