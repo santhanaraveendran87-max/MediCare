@@ -11,7 +11,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsPharmacistOrAdmin
+from accounts.permissions import (
+    IsPharmacist,
+    IsPharmacistOrAdmin,
+)
 
 from .models import Medicine, Prescription, StockTransaction
 from .serializers import (
@@ -193,41 +196,60 @@ class PharmacyAlertsSummaryView(APIView):
         )
 
 
-class PrescriptionListCreateView(generics.ListCreateAPIView):
-    queryset = (
-        Prescription.objects.select_related("patient", "doctor", "dispensed_by")
-        .prefetch_related("items__medicine")
+def _prescription_base_queryset():
+    return (
+        Prescription.objects.select_related(
+            "patient",
+            "patient__patient_profile",
+            "doctor",
+            "dispensed_by",
+            "clinical_record__consultation",
+        )
+        .prefetch_related("items__medicine", "items__clinical_details", "invoices")
         .all()
     )
+
+
+class PrescriptionListView(generics.ListAPIView):
+    """Read-only list of doctor prescriptions for pharmacist review."""
+
     serializer_class = PrescriptionSerializer
-    permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
+    permission_classes = [IsAuthenticated, IsPharmacist]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ["status", "patient", "doctor"]
     search_fields = ["patient_name", "doctor_name", "notes"]
     ordering_fields = ["id", "created_at", "dispensed_at", "status"]
 
+    def get_queryset(self):
+        return _prescription_base_queryset()
 
-class PrescriptionDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = (
-        Prescription.objects.select_related("patient", "doctor", "dispensed_by")
-        .prefetch_related("items__medicine")
-        .all()
-    )
+
+class PendingPrescriptionListView(generics.ListAPIView):
+    """Read-only list of pending prescriptions awaiting pharmacist dispensing."""
+
     serializer_class = PrescriptionSerializer
-    permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
+    permission_classes = [IsAuthenticated, IsPharmacist]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ["patient", "doctor"]
+    search_fields = ["patient_name", "doctor_name", "notes"]
+    ordering_fields = ["id", "created_at"]
 
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        if instance.status == Prescription.Status.DISPENSED:
-            return Response(
-                {"detail": "Dispensed prescriptions cannot be deleted."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return super().destroy(request, *args, **kwargs)
+    def get_queryset(self):
+        return _prescription_base_queryset().filter(status=Prescription.Status.PENDING)
+
+
+class PrescriptionDetailView(generics.RetrieveAPIView):
+    """Read-only prescription detail view; pharmacists cannot modify prescriptions."""
+
+    serializer_class = PrescriptionSerializer
+    permission_classes = [IsAuthenticated, IsPharmacist]
+
+    def get_queryset(self):
+        return _prescription_base_queryset()
 
 
 class PrescriptionDispenseView(APIView):
-    permission_classes = [IsAuthenticated, IsPharmacistOrAdmin]
+    permission_classes = [IsAuthenticated, IsPharmacist]
 
     @extend_schema(
         request=PrescriptionDispenseInputSerializer,
@@ -244,11 +266,7 @@ class PrescriptionDispenseView(APIView):
             notes=input_serializer.validated_data.get("notes", ""),
         )
 
-        refreshed = (
-            Prescription.objects.select_related("patient", "doctor", "dispensed_by")
-            .prefetch_related("items__medicine")
-            .get(pk=dispensed_prescription.pk)
-        )
+        refreshed = _prescription_base_queryset().get(pk=dispensed_prescription.pk)
 
         return Response(
             {

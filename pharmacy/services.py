@@ -7,6 +7,9 @@ from .models import Medicine, Prescription, StockTransaction
 
 def adjust_medicine_stock(*, medicine_id, pharmacist, action, quantity, notes=""):
     """Atomically adjust a medicine's stock quantity and record a StockTransaction."""
+    if quantity is None or quantity <= 0:
+        raise ValidationError({"quantity": "Quantity must be greater than zero."})
+
     with transaction.atomic():
         medicine = Medicine.objects.select_for_update().get(pk=medicine_id)
         previous_stock = medicine.stock_quantity

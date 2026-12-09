@@ -1,5 +1,7 @@
 import uuid
+from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -15,6 +17,10 @@ class Invoice(models.Model):
         PAID = "paid", "Paid"
         VOID = "void", "Void"
 
+    class PaymentStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        PAID = "paid", "Paid"
+
     invoice_number = models.CharField(
         max_length=16,
         unique=True,
@@ -24,14 +30,56 @@ class Invoice(models.Model):
     patient = models.ForeignKey(
         "patients.PatientProfile",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="invoices",
     )
+    patient_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pharmacy_invoices",
+    )
+    patient_name = models.CharField(max_length=150, blank=True, default="")
     appointment = models.ForeignKey(
         "appointments.Appointment",
         on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="invoices",
+    )
+    prescription = models.ForeignKey(
+        "pharmacy.Prescription",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_invoices",
+    )
+    subtotal = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(0)],
+    )
+    tax_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(0)],
+    )
+    discount_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(0)],
     )
     amount = models.DecimalField(
         max_digits=12,
@@ -43,6 +91,12 @@ class Invoice(models.Model):
         choices=Status.choices,
         default=Status.ISSUED,
     )
+    payment_status = models.CharField(
+        max_length=10,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING,
+    )
+    notes = models.TextField(blank=True, default="")
     issued_at = models.DateTimeField(auto_now_add=True)
     paid_at = models.DateTimeField(null=True, blank=True)
 
@@ -60,7 +114,19 @@ class Invoice(models.Model):
                 ),
                 name="paid_invoice_has_paid_at",
             ),
+            models.UniqueConstraint(
+                fields=["prescription"],
+                condition=models.Q(prescription__isnull=False) & ~models.Q(status="void"),
+                name="unique_active_invoice_per_prescription",
+            ),
         ]
+
+    @property
+    def is_paid(self) -> bool:
+        return (
+            self.status == self.Status.PAID
+            or self.payment_status == self.PaymentStatus.PAID
+        )
 
     def clean(self):
         super().clean()
@@ -77,5 +143,108 @@ class Invoice(models.Model):
                 "paid_at": "A paid invoice must have a payment timestamp."
             })
 
+    def save(self, *args, **kwargs):
+        if self.status == self.Status.PAID:
+            self.payment_status = self.PaymentStatus.PAID
+        elif self.status == self.Status.ISSUED and self.payment_status != self.PaymentStatus.PAID:
+            self.payment_status = self.PaymentStatus.PENDING
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.invoice_number} - {self.status}"
+
+
+class InvoiceItem(models.Model):
+    class ItemType(models.TextChoices):
+        MEDICINE = "medicine", "Medicine"
+        CONSULTATION = "consultation", "Consultation"
+        LABORATORY = "laboratory", "Laboratory"
+        OTHER = "other", "Other"
+
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.CASCADE,
+        related_name="items",
+    )
+    item_type = models.CharField(
+        max_length=20,
+        choices=ItemType.choices,
+        default=ItemType.MEDICINE,
+    )
+    medicine = models.ForeignKey(
+        "pharmacy.Medicine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoice_items",
+    )
+    prescription_item = models.ForeignKey(
+        "pharmacy.PrescriptionItem",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoice_items",
+    )
+    description = models.CharField(max_length=200)
+    manufacturer = models.CharField(max_length=150, blank=True, default="")
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    unit_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+    )
+    total_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+    )
+
+    class Meta:
+        ordering = ["id"]
+
+    def save(self, *args, **kwargs):
+        self.total_price = (Decimal(self.quantity) * Decimal(self.unit_price)).quantize(
+            Decimal("0.01")
+        )
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.description} x {self.quantity} ({self.total_price})"
+
+
+class Payment(models.Model):
+    class Method(models.TextChoices):
+        CASH = "cash", "Cash"
+        CARD = "card", "Card"
+        UPI = "upi", "UPI"
+
+    invoice = models.ForeignKey(
+        Invoice,
+        on_delete=models.PROTECT,
+        related_name="payments",
+    )
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    payment_method = models.CharField(
+        max_length=20,
+        choices=Method.choices,
+    )
+    transaction_reference = models.CharField(max_length=100, blank=True, default="")
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_payments",
+    )
+    notes = models.TextField(blank=True, default="")
+    paid_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-paid_at", "-id"]
+
+    def __str__(self):
+        return f"{self.invoice.invoice_number} - {self.payment_method} ({self.amount})"

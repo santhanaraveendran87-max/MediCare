@@ -7,12 +7,13 @@ from rest_framework.test import APITestCase
 
 from accounts.models import Role, User
 
-from .models import Medicine, Prescription, StockTransaction
+from .models import Medicine, Prescription, PrescriptionItem, StockTransaction
 
 
 class PharmacyModuleTests(APITestCase):
     def setUp(self):
         self.pharmacist_role = Role.objects.create(name="Pharmacist", is_active=True)
+        self.doctor_role = Role.objects.create(name="Doctor", is_active=True)
         self.patient_role = Role.objects.create(name="Patient", is_active=True)
 
         self.pharmacist = User.objects.create_user(
@@ -21,6 +22,13 @@ class PharmacyModuleTests(APITestCase):
             first_name="Maya",
             last_name="Lin",
             role=self.pharmacist_role,
+        )
+        self.doctor = User.objects.create_user(
+            email="doctor@medicare.com",
+            password="StrongPassword123!",
+            first_name="Stephen",
+            last_name="Strange",
+            role=self.doctor_role,
         )
         self.patient = User.objects.create_user(
             email="patient@medicare.com",
@@ -144,32 +152,94 @@ class PharmacyModuleTests(APITestCase):
         self.assertEqual(alerts_resp.data["summary"]["expiring_soon_count"], 1)
         self.assertEqual(alerts_resp.data["summary"]["expired_count"], 1)
 
-    def test_prescription_crud_and_dispense_flow(self):
-        self.client.force_authenticate(user=self.pharmacist)
-        rx_list_url = reverse("pharmacy-prescription-list-create")
-
-        create_resp = self.client.post(
-            rx_list_url,
-            {
-                "patient": self.patient.pk,
-                "doctor_name": "Dr. Strange",
-                "notes": "Take after food",
-                "items": [
-                    {
-                        "medicine": self.paracetamol.pk,
-                        "quantity": 45,
-                        "dosage_instructions": "1 tablet twice daily",
-                    }
-                ],
-            },
-            format="json",
+    def test_pharmacist_cannot_create_or_modify_prescriptions(self):
+        rx = Prescription.objects.create(
+            patient=self.patient,
+            patient_name="John Smith",
+            doctor=self.doctor,
+            doctor_name="Dr. Stephen Strange",
+            notes="Take after food",
         )
-        self.assertEqual(create_resp.status_code, status.HTTP_201_CREATED)
-        rx_id = create_resp.data["id"]
-        self.assertEqual(create_resp.data["patient_name"], "John Smith")
-        self.assertEqual(create_resp.data["total_amount"], "225.00")
+        PrescriptionItem.objects.create(
+            prescription=rx,
+            medicine=self.paracetamol,
+            quantity=2,
+            dosage_instructions="500mg twice daily for 5 days",
+        )
 
-        dispense_url = reverse("pharmacy-prescription-dispense", kwargs={"pk": rx_id})
+        rx_list_url = reverse("pharmacy-prescription-list")
+        self.client.force_authenticate(user=self.pharmacist)
+        self.assertEqual(
+            self.client.post(
+                rx_list_url,
+                {
+                    "patient": self.patient.pk,
+                    "items": [{"medicine": self.paracetamol.pk, "quantity": 2}],
+                },
+                format="json",
+            ).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+        detail_url = reverse("pharmacy-prescription-detail", kwargs={"pk": rx.pk})
+        self.assertEqual(
+            self.client.patch(
+                detail_url,
+                {"notes": "Changed by pharmacist"},
+                format="json",
+            ).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+        self.assertEqual(
+            self.client.delete(detail_url).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+
+        pending_resp = self.client.get(reverse("pharmacy-prescription-pending"))
+        self.assertEqual(pending_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(pending_resp.data["count"], 1)
+        self.assertEqual(pending_resp.data["results"][0]["patient_id"], self.patient.pk)
+        self.assertEqual(pending_resp.data["results"][0]["doctor_name"], "Dr. Stephen Strange")
+
+        # Non-pharmacists cannot view or dispense pharmacy prescriptions
+        for non_pharmacist in (self.patient, self.doctor):
+            self.client.force_authenticate(user=non_pharmacist)
+            self.assertEqual(
+                self.client.get(rx_list_url).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+            self.assertEqual(
+                self.client.post(
+                    reverse("pharmacy-prescription-dispense", kwargs={"pk": rx.pk}),
+                    {},
+                    format="json",
+                ).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+
+    def test_prescription_view_and_dispense_flow(self):
+        rx = Prescription.objects.create(
+            patient=self.patient,
+            patient_name="John Smith",
+            doctor=self.doctor,
+            doctor_name="Dr. Strange",
+            notes="Take after food",
+        )
+        PrescriptionItem.objects.create(
+            prescription=rx,
+            medicine=self.paracetamol,
+            quantity=45,
+            dosage_instructions="1 tablet twice daily",
+            unit_price=self.paracetamol.price,
+        )
+
+        self.client.force_authenticate(user=self.pharmacist)
+        list_resp = self.client.get(reverse("pharmacy-prescription-list"))
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(list_resp.data["results"][0]["patient_name"], "John Smith")
+        self.assertEqual(list_resp.data["results"][0]["total_amount"], "225.00")
+
+        dispense_url = reverse("pharmacy-prescription-dispense", kwargs={"pk": rx.pk})
         dispense_resp = self.client.post(dispense_url, {"notes": "Handed over"}, format="json")
         self.assertEqual(dispense_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(dispense_resp.data["prescription"]["status"], Prescription.Status.DISPENSED)
@@ -190,25 +260,24 @@ class PharmacyModuleTests(APITestCase):
         second_dispense = self.client.post(dispense_url, {}, format="json")
         self.assertEqual(second_dispense.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # Cannot delete dispensed prescription
-        detail_url = reverse("pharmacy-prescription-detail", kwargs={"pk": rx_id})
-        self.assertEqual(self.client.delete(detail_url).status_code, status.HTTP_400_BAD_REQUEST)
-
     def test_cannot_dispense_expired_or_insufficient_stock_medicine(self):
-        self.client.force_authenticate(user=self.pharmacist)
-        rx_list_url = reverse("pharmacy-prescription-list-create")
-
-        expired_rx = self.client.post(
-            rx_list_url,
-            {
-                "patient_name": "Jane Doe",
-                "items": [{"medicine": self.expired_med.pk, "quantity": 2}],
-            },
-            format="json",
+        expired_rx = Prescription.objects.create(patient_name="Jane Doe", doctor=self.doctor)
+        PrescriptionItem.objects.create(
+            prescription=expired_rx,
+            medicine=self.expired_med,
+            quantity=2,
         )
-        self.assertEqual(expired_rx.status_code, status.HTTP_201_CREATED)
+
+        short_rx = Prescription.objects.create(patient_name="Jane Doe", doctor=self.doctor)
+        PrescriptionItem.objects.create(
+            prescription=short_rx,
+            medicine=self.low_stock_med,
+            quantity=10,
+        )
+
+        self.client.force_authenticate(user=self.pharmacist)
         dispense_expired = self.client.post(
-            reverse("pharmacy-prescription-dispense", kwargs={"pk": expired_rx.data["id"]}),
+            reverse("pharmacy-prescription-dispense", kwargs={"pk": expired_rx.pk}),
             {},
             format="json",
         )
@@ -216,20 +285,69 @@ class PharmacyModuleTests(APITestCase):
         self.expired_med.refresh_from_db()
         self.assertEqual(self.expired_med.stock_quantity, 20)
 
-        short_rx = self.client.post(
-            rx_list_url,
-            {
-                "patient_name": "Jane Doe",
-                "items": [{"medicine": self.low_stock_med.pk, "quantity": 10}],
-            },
-            format="json",
-        )
-        self.assertEqual(short_rx.status_code, status.HTTP_201_CREATED)
         dispense_short = self.client.post(
-            reverse("pharmacy-prescription-dispense", kwargs={"pk": short_rx.data["id"]}),
+            reverse("pharmacy-prescription-dispense", kwargs={"pk": short_rx.pk}),
             {},
             format="json",
         )
         self.assertEqual(dispense_short.status_code, status.HTTP_400_BAD_REQUEST)
         self.low_stock_med.refresh_from_db()
         self.assertEqual(self.low_stock_med.stock_quantity, 5)
+
+    def test_stock_and_quantities_must_be_greater_than_zero(self):
+        self.client.force_authenticate(user=self.pharmacist)
+        list_url = reverse("medicine-list-create")
+        detail_url = reverse("medicine-detail", kwargs={"pk": self.paracetamol.pk})
+        stock_url = reverse("medicine-stock-manage", kwargs={"pk": self.paracetamol.pk})
+        expiry = (timezone.localdate() + timedelta(days=90)).isoformat()
+
+        base_med = {
+            "name": "Cetirizine 10mg",
+            "manufacturer": "HealCorp",
+            "price": "4.50",
+            "stock_quantity": 10,
+            "low_stock_threshold": 5,
+            "expiry_date": expiry,
+        }
+
+        for invalid_stock in (0, -5):
+            resp = self.client.post(
+                list_url,
+                {**base_med, "stock_quantity": invalid_stock},
+                format="json",
+            )
+            self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertIn("stock_quantity", resp.data)
+
+        missing_stock_payload = {k: v for k, v in base_med.items() if k != "stock_quantity"}
+        missing_stock_resp = self.client.post(list_url, missing_stock_payload, format="json")
+        self.assertEqual(missing_stock_resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("stock_quantity", missing_stock_resp.data)
+
+        zero_threshold_resp = self.client.post(
+            list_url,
+            {**base_med, "low_stock_threshold": 0},
+            format="json",
+        )
+        self.assertEqual(zero_threshold_resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("low_stock_threshold", zero_threshold_resp.data)
+
+        patch_zero_stock = self.client.patch(detail_url, {"stock_quantity": 0}, format="json")
+        self.assertEqual(patch_zero_stock.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("stock_quantity", patch_zero_stock.data)
+
+        patch_zero_threshold = self.client.patch(
+            detail_url, {"low_stock_threshold": 0}, format="json"
+        )
+        self.assertEqual(patch_zero_threshold.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("low_stock_threshold", patch_zero_threshold.data)
+
+        for action in ("restock", "deduct", "set", "expired_removal"):
+            for invalid_qty in (0, -1):
+                stock_resp = self.client.post(
+                    stock_url,
+                    {"action": action, "quantity": invalid_qty},
+                    format="json",
+                )
+                self.assertEqual(stock_resp.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("quantity", stock_resp.data)

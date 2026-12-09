@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from rest_framework import serializers
 
@@ -41,6 +42,9 @@ class MedicineSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        extra_kwargs = {
+            "stock_quantity": {"required": True},
+        }
 
     def validate_name(self, value):
         value = value.strip()
@@ -72,13 +76,13 @@ class MedicineSerializer(serializers.ModelSerializer):
         return value
 
     def validate_stock_quantity(self, value):
-        if value < 0:
-            raise serializers.ValidationError("Stock quantity cannot be negative.")
+        if value <= 0:
+            raise serializers.ValidationError("Stock quantity must be greater than zero.")
         return value
 
     def validate_low_stock_threshold(self, value):
-        if value < 0:
-            raise serializers.ValidationError("Low stock threshold cannot be negative.")
+        if value <= 0:
+            raise serializers.ValidationError("Low stock threshold must be greater than zero.")
         return value
 
     def validate_expiry_date(self, value):
@@ -96,15 +100,16 @@ class StockAdjustmentSerializer(serializers.Serializer):
     ]
 
     action = serializers.ChoiceField(choices=ACTION_CHOICES)
-    quantity = serializers.IntegerField(min_value=0)
+    quantity = serializers.IntegerField(
+        min_value=1,
+        error_messages={"min_value": "Quantity must be greater than zero."},
+    )
     notes = serializers.CharField(required=False, allow_blank=True, default="")
 
     def validate(self, attrs):
-        action = attrs["action"]
-        quantity = attrs["quantity"]
-        if action in {"restock", "deduct", "expired_removal"} and quantity < 1:
+        if attrs["quantity"] <= 0:
             raise serializers.ValidationError(
-                {"quantity": f"Quantity must be at least 1 for '{action}'."}
+                {"quantity": "Quantity must be greater than zero."}
             )
         attrs["notes"] = attrs.get("notes", "").strip()
         return attrs
@@ -143,7 +148,12 @@ class StockAdjustmentResponseSerializer(serializers.Serializer):
 
 class PrescriptionItemSerializer(serializers.ModelSerializer):
     medicine_name = serializers.CharField(source="medicine.name", read_only=True)
+    manufacturer = serializers.CharField(source="medicine.manufacturer", read_only=True)
     available_stock = serializers.IntegerField(source="medicine.stock_quantity", read_only=True)
+    dosage = serializers.SerializerMethodField()
+    frequency = serializers.SerializerMethodField()
+    duration = serializers.SerializerMethodField()
+    instructions = serializers.SerializerMethodField()
     unit_price = serializers.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -157,21 +167,40 @@ class PrescriptionItemSerializer(serializers.ModelSerializer):
             "id",
             "medicine",
             "medicine_name",
+            "manufacturer",
             "available_stock",
             "quantity",
+            "dosage",
+            "frequency",
+            "duration",
+            "instructions",
             "dosage_instructions",
             "unit_price",
             "line_total",
         ]
-        read_only_fields = ["id", "medicine_name", "available_stock", "unit_price", "line_total"]
+        read_only_fields = fields
 
-    def validate_quantity(self, value):
-        if value < 1:
-            raise serializers.ValidationError("Quantity must be at least 1.")
-        return value
+    def _clinical_details(self, obj):
+        try:
+            return obj.clinical_details
+        except ObjectDoesNotExist:
+            return None
 
-    def validate_dosage_instructions(self, value):
-        return value.strip()
+    def get_dosage(self, obj) -> str:
+        details = self._clinical_details(obj)
+        return details.dosage if details is not None else ""
+
+    def get_frequency(self, obj) -> str:
+        details = self._clinical_details(obj)
+        return details.frequency if details is not None else ""
+
+    def get_duration(self, obj) -> str:
+        details = self._clinical_details(obj)
+        return f"{details.duration_days} days" if details is not None else ""
+
+    def get_instructions(self, obj) -> str:
+        details = self._clinical_details(obj)
+        return details.instructions if details is not None else ""
 
     def get_line_total(self, obj) -> str:
         price = obj.unit_price if obj.unit_price is not None else obj.medicine.price
@@ -209,23 +238,30 @@ class PharmacyAlertsSummarySerializer(serializers.Serializer):
 
 
 class PrescriptionSerializer(serializers.ModelSerializer):
-    items = PrescriptionItemSerializer(many=True)
+    items = PrescriptionItemSerializer(many=True, read_only=True)
     total_amount = serializers.SerializerMethodField()
+    patient_id = serializers.SerializerMethodField()
+    consultation_id = serializers.SerializerMethodField()
+    appointment_id = serializers.SerializerMethodField()
     dispensed_by_email = serializers.EmailField(
         source="dispensed_by.email",
         read_only=True,
         allow_null=True,
     )
-    patient_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    invoice_id = serializers.SerializerMethodField()
+    invoice_number = serializers.SerializerMethodField()
 
     class Meta:
         model = Prescription
         fields = [
             "id",
             "patient",
+            "patient_id",
             "patient_name",
             "doctor",
             "doctor_name",
+            "consultation_id",
+            "appointment_id",
             "status",
             "notes",
             "items",
@@ -233,18 +269,46 @@ class PrescriptionSerializer(serializers.ModelSerializer):
             "dispensed_by",
             "dispensed_by_email",
             "dispensed_at",
+            "invoice_id",
+            "invoice_number",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = [
-            "id",
-            "total_amount",
-            "dispensed_by",
-            "dispensed_by_email",
-            "dispensed_at",
-            "created_at",
-            "updated_at",
-        ]
+        read_only_fields = fields
+
+    def _clinical_record(self, obj):
+        try:
+            return obj.clinical_record
+        except ObjectDoesNotExist:
+            return None
+
+    def get_consultation_id(self, obj) -> int | None:
+        record = self._clinical_record(obj)
+        return record.consultation_id if record is not None else None
+
+    def get_appointment_id(self, obj) -> int | None:
+        record = self._clinical_record(obj)
+        return record.consultation.appointment_id if record is not None else None
+
+    def get_patient_id(self, obj) -> int | None:
+        if obj.patient_id is None:
+            return None
+        profile = getattr(obj.patient, "patient_profile", None)
+        return profile.pk if profile is not None else obj.patient_id
+
+    def _get_active_invoice(self, obj):
+        for inv in obj.invoices.all():
+            if inv.status != "void":
+                return inv
+        return None
+
+    def get_invoice_id(self, obj) -> int | None:
+        invoice = self._get_active_invoice(obj)
+        return invoice.pk if invoice is not None else None
+
+    def get_invoice_number(self, obj) -> str | None:
+        invoice = self._get_active_invoice(obj)
+        return invoice.invoice_number if invoice is not None else None
 
     def get_total_amount(self, obj) -> str:
         total = Decimal("0.00")
@@ -252,113 +316,6 @@ class PrescriptionSerializer(serializers.ModelSerializer):
             price = item.unit_price if item.unit_price is not None else item.medicine.price
             total += price * item.quantity
         return f"{total:.2f}"
-
-    def validate_status(self, value):
-        if self.instance is None and value != Prescription.Status.PENDING:
-            raise serializers.ValidationError("New prescriptions must start with 'pending' status.")
-        if self.instance is not None and value == Prescription.Status.DISPENSED:
-            raise serializers.ValidationError(
-                "Use the dispense endpoint to mark a prescription as dispensed."
-            )
-        return value
-
-    def validate(self, attrs):
-        if self.instance is not None and self.instance.status != Prescription.Status.PENDING:
-            raise serializers.ValidationError(
-                f"Cannot modify a prescription that is already {self.instance.status}."
-            )
-
-        patient = attrs.get("patient", getattr(self.instance, "patient", None))
-        patient_name = attrs.get(
-            "patient_name",
-            getattr(self.instance, "patient_name", ""),
-        )
-        if patient_name is not None:
-            patient_name = patient_name.strip()
-
-        if not patient_name and patient is not None:
-            full_name = f"{patient.first_name} {patient.last_name}".strip()
-            patient_name = full_name or patient.email
-
-        if not patient_name:
-            raise serializers.ValidationError(
-                {"patient_name": "Patient name or patient user is required."}
-            )
-        attrs["patient_name"] = patient_name
-
-        doctor = attrs.get("doctor", getattr(self.instance, "doctor", None))
-        doctor_name = attrs.get(
-            "doctor_name",
-            getattr(self.instance, "doctor_name", ""),
-        )
-        if doctor_name is not None:
-            doctor_name = doctor_name.strip()
-        if not doctor_name and doctor is not None:
-            full_name = f"{doctor.first_name} {doctor.last_name}".strip()
-            doctor_name = full_name or doctor.email
-        attrs["doctor_name"] = doctor_name
-
-        items = attrs.get("items")
-        if self.instance is None and not items:
-            raise serializers.ValidationError(
-                {"items": "At least one medicine item is required."}
-            )
-        if items is not None:
-            if len(items) == 0:
-                raise serializers.ValidationError(
-                    {"items": "At least one medicine item is required."}
-                )
-            seen_medicines = set()
-            for item in items:
-                med_id = item["medicine"].id
-                if med_id in seen_medicines:
-                    raise serializers.ValidationError(
-                        {"items": f"Duplicate medicine '{item['medicine'].name}' in prescription."}
-                    )
-                seen_medicines.add(med_id)
-
-        return attrs
-
-    def create(self, validated_data):
-        items_data = validated_data.pop("items")
-        with transaction.atomic():
-            prescription = Prescription.objects.create(**validated_data)
-            PrescriptionItem.objects.bulk_create(
-                [
-                    PrescriptionItem(
-                        prescription=prescription,
-                        medicine=item["medicine"],
-                        quantity=item["quantity"],
-                        dosage_instructions=item.get("dosage_instructions", ""),
-                        unit_price=item["medicine"].price,
-                    )
-                    for item in items_data
-                ]
-            )
-        return prescription
-
-    def update(self, instance, validated_data):
-        items_data = validated_data.pop("items", None)
-        with transaction.atomic():
-            for attr, value in validated_data.items():
-                setattr(instance, attr, value)
-            instance.save()
-
-            if items_data is not None:
-                instance.items.all().delete()
-                PrescriptionItem.objects.bulk_create(
-                    [
-                        PrescriptionItem(
-                            prescription=instance,
-                            medicine=item["medicine"],
-                            quantity=item["quantity"],
-                            dosage_instructions=item.get("dosage_instructions", ""),
-                            unit_price=item["medicine"].price,
-                        )
-                        for item in items_data
-                    ]
-                )
-        return instance
 
 
 class PrescriptionDispenseResponseSerializer(serializers.Serializer):

@@ -7,10 +7,11 @@ from .views import (
     MedicineDetailView,
     MedicineListCreateView,
     MedicineStockManageView,
+    PendingPrescriptionListView,
     PharmacyAlertsSummaryView,
     PrescriptionDetailView,
     PrescriptionDispenseView,
-    PrescriptionListCreateView,
+    PrescriptionListView,
     StockTransactionListView,
 )
 
@@ -35,11 +36,16 @@ urlpatterns = [
     path("pharmacy/expired/", ExpiredMedicineView.as_view(), name="expired-medicines"),
     path("pharmacy/alerts/", PharmacyAlertsSummaryView.as_view(), name="pharmacy-alerts"),
 
-    # Prescription CRUD & dispensing
+    # Pharmacist prescription review & dispensing (read-only + dispense)
     path(
         "pharmacy/prescriptions/",
-        PrescriptionListCreateView.as_view(),
-        name="pharmacy-prescription-list-create",
+        PrescriptionListView.as_view(),
+        name="pharmacy-prescription-list",
+    ),
+    path(
+        "pharmacy/prescriptions/pending/",
+        PendingPrescriptionListView.as_view(),
+        name="pharmacy-prescription-pending",
     ),
     path(
         "pharmacy/prescriptions/<int:pk>/",
